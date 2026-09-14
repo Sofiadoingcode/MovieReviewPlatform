@@ -11,7 +11,8 @@ services:
       POSTGRES_DB: moviereview
     volumes:
       - pg_volume:/var/lib/postgresql
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
     networks:
       - movie_net
 

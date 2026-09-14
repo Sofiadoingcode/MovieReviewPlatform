@@ -1,3 +1,7 @@
+CREATE SCHEMA IF NOT EXISTS moviereview;
+
+SET search_path TO moviereview;
+
 CREATE TABLE users (
     id SERIAL PRIMARY KEY,
     username VARCHAR(100) NOT NULL UNIQUE,
