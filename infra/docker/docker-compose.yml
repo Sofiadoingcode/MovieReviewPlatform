@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: moviereview_db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: moviereview
+    volumes:
+      - pg_volume:/var/lib/postgresql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - movie_net
+
+networks:
+  movie_net:
+
+volumes:
+  pg_volume:
