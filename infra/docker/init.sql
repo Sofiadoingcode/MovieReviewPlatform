@@ -1,6 +1,8 @@
 CREATE SCHEMA IF NOT EXISTS moviereview;
 
-SET search_path TO moviereview;
+ALTER DATABASE moviereview SET search_path TO moviereview, public;
+
+SET search_path TO moviereview, public;
 
 CREATE TABLE users (
     id SERIAL PRIMARY KEY,
