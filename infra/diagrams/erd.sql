@@ -1,7 +1,3 @@
-/*
-We use https://dbdiagram.io/
-to visualize our ERD. Just import this file into it.
-*/
 Table users {
   id integer [pk, increment]
   username varchar [not null, unique]
@@ -43,6 +39,10 @@ Table genres {
   name varchar [not null, unique]
 }
 
+Table movie_watchlists {
+  watchlist_id integer [not null]
+  movie_id integer [not null]
+}
 
 Table movie_actors {
   movie_id integer [not null]
@@ -86,13 +86,14 @@ Table reviews {
 }
 
 
-Table watchlist {
-  user_id integer [not null]
+Table watchlists {
+  id integer [not null]
   movie_id integer [not null]
+  name varchar [not null]
   added_at timestamp [not null]
 
   indexes {
-    (user_id, movie_id) [pk]
+    (id, movie_id) [pk]
   }
 }
 
@@ -115,8 +116,10 @@ Table user_subscriptions {
 }
 
 
+
 Ref: movie_actors.movie_id > movies.id
 Ref: movie_actors.actor_id > actors.id
+
 
 Ref: movie_creators.movie_id > movies.id
 Ref: movie_creators.creator_id > creators.id
@@ -124,11 +127,13 @@ Ref: movie_creators.creator_id > creators.id
 Ref: movie_genres.movie_id > movies.id
 Ref: movie_genres.genre_id > genres.id
 
+Ref: movie_watchlists.movie_id > movies.id
+Ref: movie_watchlists.watchlist_id > watchlists.id
+Ref: watchlists.id > users.id
 Ref: reviews.user_id > users.id
 Ref: reviews.movie_id > movies.id
 
-Ref: watchlist.user_id > users.id
-Ref: watchlist.movie_id > movies.id
+Ref: watchlists.movie_id > movies.id
 
 Ref: user_subscriptions.user_id > users.id
 Ref: user_subscriptions.plan_id > subscription_plans.id
