@@ -19,11 +19,7 @@ CREATE TABLE movies (
     trailer_url VARCHAR(500),
     duration_minutes INTEGER,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT movies_release_year_check
-        CHECK (release_year IS NULL OR release_year > 1800),
-    CONSTRAINT movies_duration_check
-        CHECK (duration_minutes IS NULL OR duration_minutes > 0)
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE actors (
@@ -45,6 +41,33 @@ CREATE TABLE creators (
 CREATE TABLE genres (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE watchlists (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_watchlists_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(id)
+        ON DELETE CASCADE
+);
+
+CREATE TABLE movie_watchlists (
+    watchlist_id INTEGER NOT NULL,
+    movie_id INTEGER NOT NULL,
+    added_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (watchlist_id, movie_id),
+    CONSTRAINT fk_movie_watchlists_watchlist
+        FOREIGN KEY (watchlist_id)
+        REFERENCES watchlists(id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_movie_watchlists_movie
+        FOREIGN KEY (movie_id)
+        REFERENCES movies(id)
+        ON DELETE CASCADE
 );
 
 CREATE TABLE movie_actors (
@@ -105,25 +128,8 @@ CREATE TABLE reviews (
         FOREIGN KEY (movie_id)
         REFERENCES movies(id)
         ON DELETE CASCADE,
-    CONSTRAINT reviews_rating_check
-        CHECK (rating BETWEEN 1 AND 10),
     CONSTRAINT unique_user_movie_review
         UNIQUE (user_id, movie_id)
-);
-
-CREATE TABLE watchlist (
-    user_id INTEGER NOT NULL,
-    movie_id INTEGER NOT NULL,
-    added_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id, movie_id),
-    CONSTRAINT fk_watchlist_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(id)
-        ON DELETE CASCADE,
-    CONSTRAINT fk_watchlist_movie
-        FOREIGN KEY (movie_id)
-        REFERENCES movies(id)
-        ON DELETE CASCADE
 );
 
 CREATE TABLE subscription_plans (
@@ -132,11 +138,7 @@ CREATE TABLE subscription_plans (
     price DECIMAL(10, 2) NOT NULL,
     duration_days INTEGER NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT subscription_plans_price_check
-        CHECK (price >= 0),
-    CONSTRAINT subscription_plans_duration_check
-        CHECK (duration_days > 0)
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE user_subscriptions (
@@ -153,19 +155,11 @@ CREATE TABLE user_subscriptions (
     CONSTRAINT fk_user_subscriptions_plan
         FOREIGN KEY (plan_id)
         REFERENCES subscription_plans(id)
-        ON DELETE RESTRICT,
-    CONSTRAINT user_subscriptions_dates_check
-        CHECK (expires_at > started_at)
+        ON DELETE RESTRICT
 );
 
-CREATE INDEX idx_reviews_movie_id
-    ON reviews(movie_id);
-
-CREATE INDEX idx_reviews_user_id
-    ON reviews(user_id);
-
-CREATE INDEX idx_watchlist_movie_id
-    ON watchlist(movie_id);
+CREATE INDEX idx_movie_watchlists_movie_id
+    ON movie_watchlists(movie_id);
 
 CREATE INDEX idx_movie_actors_actor_id
     ON movie_actors(actor_id);
@@ -175,6 +169,15 @@ CREATE INDEX idx_movie_creators_creator_id
 
 CREATE INDEX idx_movie_genres_genre_id
     ON movie_genres(genre_id);
+
+CREATE INDEX idx_reviews_movie_id
+    ON reviews(movie_id);
+
+CREATE INDEX idx_reviews_user_id
+    ON reviews(user_id);
+
+CREATE INDEX idx_watchlists_user_id
+    ON watchlists(user_id);
 
 CREATE INDEX idx_user_subscriptions_user_id
     ON user_subscriptions(user_id);

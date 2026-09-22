@@ -2,7 +2,9 @@ SET search_path TO moviereview;
 
 INSERT INTO users (username, password_hash)
 VALUES
-    ('john', '$2b$12$examplehash1');
+    ('admin', '$2b$12$examplehash1'),
+    ('user', '$2b$12$examplehash2'),
+    ('alex', '$2b$12$examplehash3');
 
 INSERT INTO movies (
     title,
@@ -128,14 +130,42 @@ VALUES
     (1, 2, 10, 'Excellent movie with an incredible performance by Heath Ledger.'),
     (1, 3, 9, 'Great combination of science fiction and emotional storytelling.'),
     (1, 4, 9, 'A classic that still holds up.'),
-    (1, 5, 8, 'Great characters and memorable dialogue.');
+    (1, 5, 8, 'Great characters and memorable dialogue.'),
+    (2, 1, 8, 'Very creative and visually impressive.'),
+    (2, 3, 10, 'One of my favorite science fiction movies.'),
+    (3, 2, 9, 'Great action and performances.');
 
-INSERT INTO watchlist (user_id, movie_id)
+INSERT INTO watchlists (user_id, name)
 VALUES
-    (1, 3),
-    (1, 4);
+    (1, 'Watch Soon'),
+    (1, 'Favorites'),
+    (1, 'Weekend Movies'),
+    (2, 'My Favorites'),
+    (2, 'To Watch'),
+    (3, 'Movies for Later');
 
-INSERT INTO subscription_plans (name, price, duration_days)
+INSERT INTO movie_watchlists (watchlist_id, movie_id, added_at)
+VALUES
+    (1, 3, CURRENT_TIMESTAMP),
+    (1, 4, CURRENT_TIMESTAMP),
+    (1, 5, CURRENT_TIMESTAMP),
+    (2, 1, CURRENT_TIMESTAMP),
+    (2, 2, CURRENT_TIMESTAMP),
+    (2, 3, CURRENT_TIMESTAMP),
+    (3, 2, CURRENT_TIMESTAMP),
+    (3, 5, CURRENT_TIMESTAMP),
+    (4, 1, CURRENT_TIMESTAMP),
+    (4, 2, CURRENT_TIMESTAMP),
+    (5, 3, CURRENT_TIMESTAMP),
+    (5, 4, CURRENT_TIMESTAMP),
+    (6, 1, CURRENT_TIMESTAMP),
+    (6, 4, CURRENT_TIMESTAMP);
+
+INSERT INTO subscription_plans (
+    name,
+    price,
+    duration_days
+)
 VALUES
     ('Free', 0.00, 30),
     ('Monthly', 9.99, 30),
@@ -151,6 +181,18 @@ VALUES
     (
         1,
         2,
+        CURRENT_TIMESTAMP,
+        CURRENT_TIMESTAMP + INTERVAL '30 days'
+    ),
+    (
+        2,
+        3,
+        CURRENT_TIMESTAMP,
+        CURRENT_TIMESTAMP + INTERVAL '365 days'
+    ),
+    (
+        3,
+        1,
         CURRENT_TIMESTAMP,
         CURRENT_TIMESTAMP + INTERVAL '30 days'
     );

@@ -42,6 +42,11 @@ Table genres {
 Table movie_watchlists {
   watchlist_id integer [not null]
   movie_id integer [not null]
+  added_at timestamp [not null]
+
+  indexes {
+    (watchlist_id, movie_id) [pk]
+  }
 }
 
 Table movie_actors {
@@ -87,14 +92,11 @@ Table reviews {
 
 
 Table watchlists {
-  id integer [not null]
-  movie_id integer [not null]
+  id integer [pk, increment]
+  user_id integer [not null]
   name varchar [not null]
-  added_at timestamp [not null]
-
-  indexes {
-    (id, movie_id) [pk]
-  }
+  created_at timestamp [not null]
+  updated_at timestamp [not null]
 }
 
 Table subscription_plans {
@@ -127,13 +129,11 @@ Ref: movie_creators.creator_id > creators.id
 Ref: movie_genres.movie_id > movies.id
 Ref: movie_genres.genre_id > genres.id
 
-Ref: movie_watchlists.movie_id > movies.id
-Ref: movie_watchlists.watchlist_id > watchlists.id
-Ref: watchlists.id > users.id
 Ref: reviews.user_id > users.id
 Ref: reviews.movie_id > movies.id
 
-Ref: watchlists.movie_id > movies.id
-
+Ref: watchlists.user_id > users.id
+Ref: movie_watchlists.watchlist_id > watchlists.id
+Ref: movie_watchlists.movie_id > movies.id
 Ref: user_subscriptions.user_id > users.id
 Ref: user_subscriptions.plan_id > subscription_plans.id
