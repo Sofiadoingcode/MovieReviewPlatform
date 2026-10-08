@@ -51,8 +51,6 @@ JDBC URL:
 jdbc:postgresql://localhost:5432/moviereview?currentSchema=moviereview
 ```
 
-> These credentials are for local development only.
-
 The tables live in the `moviereview` schema, not `public`. Set the schema (as in the JDBC URL above) or qualify table names, e.g. `moviereview.movies`.
 
 ### Verify the data
@@ -72,37 +70,5 @@ From the repository root:
 mvn clean verify
 ```
 
-This compiles the code and runs the tests (JUnit 5 + Mockito).
 
-## Common tasks
 
-### Stop the database
-
-```bash
-cd infra/docker
-docker compose down
-```
-
-Data is kept in the `pg_volume` Docker volume.
-
-### Reset the database
-
-The init scripts **only run when the volume is empty**. Changing `init.sql` or `seed.sql` has no effect on an existing database. To apply changes, delete the volume and start again:
-
-```bash
-cd infra/docker
-docker compose down -v
-docker compose up -d
-```
-
-`-v` deletes all data in the database.
-
-## Troubleshooting
-
-- **Port 5432 already in use**: another Postgres is running locally. Stop it, or change the host port in `docker-compose.yml` (e.g. `"5433:5432"`) and use that port when you connect.
-- **`relation "movies" does not exist`**: the client is using the `public` schema. Set the schema to `moviereview` (see [Connection details](#connection-details)).
-- **Tables or seed data missing**: an init script probably failed. Check `docker compose logs postgres`, fix the script, then [reset the database](#reset-the-database).
-
-## Related docs
-
-- Database diagrams: `docs/diagrams/` (`erd.png`, `logical-db.png`, `conceptual-db.png`, editable source in `database-mandatory1.drawio`, dbdiagram.io source in `erd.sql`)
