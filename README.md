@@ -1,3 +1,5 @@
+See the [setup guide](docs/setup.md) to get the project running locally.
+
 Core Features
 Users
 User registration and login
@@ -13,3 +15,4 @@ Mark movies as watched
 Rate movies
 Write reviews
 Track watch history
+
