@@ -117,6 +117,23 @@ Table user_subscriptions {
   created_at timestamp [not null]
 }
 
+Table audit_log {
+  id bigint [pk, increment]
+  table_name varchar [not null]
+  record_id integer [not null]
+  action varchar [not null, note: 'INSERT, UPDATE or DELETE']
+  old_data jsonb
+  new_data jsonb
+  changed_by integer
+  changed_at timestamp [not null]
+
+  indexes {
+    (table_name, record_id)
+    changed_at
+  }
+}
+
+
 
 
 Ref: movie_actors.movie_id > movies.id
@@ -137,3 +154,4 @@ Ref: movie_watchlists.watchlist_id > watchlists.id
 Ref: movie_watchlists.movie_id > movies.id
 Ref: user_subscriptions.user_id > users.id
 Ref: user_subscriptions.plan_id > subscription_plans.id
+Ref: audit_log.changed_by > users.id

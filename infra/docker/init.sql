@@ -158,6 +158,23 @@ CREATE TABLE user_subscriptions (
         ON DELETE RESTRICT
 );
 
+CREATE TABLE audit_log (
+    id BIGSERIAL PRIMARY KEY,
+    table_name VARCHAR(100) NOT NULL,
+    record_id INTEGER NOT NULL,
+    action VARCHAR(10) NOT NULL,
+    old_data JSONB,
+    new_data JSONB,
+    changed_by INTEGER,
+    changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_audit_log_action
+        CHECK (action IN ('INSERT', 'UPDATE', 'DELETE')),
+    CONSTRAINT fk_audit_log_changed_by
+        FOREIGN KEY (changed_by)
+        REFERENCES users(id)
+        ON DELETE SET NULL
+);
+
 CREATE INDEX idx_movie_watchlists_movie_id
     ON movie_watchlists(movie_id);
 
@@ -184,3 +201,92 @@ CREATE INDEX idx_user_subscriptions_user_id
 
 CREATE INDEX idx_user_subscriptions_plan_id
     ON user_subscriptions(plan_id);
+
+CREATE INDEX idx_audit_log_table_record
+    ON audit_log(table_name, record_id);
+
+CREATE INDEX idx_audit_log_changed_at
+    ON audit_log(changed_at);
+
+-- Generic audit trigger: writes one audit_log row per inserted, updated or
+-- deleted row. The application can identify the acting user by running
+-- SET LOCAL app.current_user_id = '<id>' inside its transaction.
+CREATE FUNCTION audit_trigger()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_old JSONB;
+    v_new JSONB;
+    v_changed_by INTEGER;
+BEGIN
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        v_old := to_jsonb(OLD);
+    END IF;
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        v_new := to_jsonb(NEW);
+    END IF;
+
+    -- Never store password hashes in the audit log.
+    IF TG_TABLE_NAME = 'users' THEN
+        v_old := v_old - 'password_hash';
+        v_new := v_new - 'password_hash';
+    END IF;
+
+    v_changed_by := NULLIF(current_setting('app.current_user_id', true), '')::INTEGER;
+
+    -- The acting user may have just been deleted (e.g. deleting their own account).
+    IF v_changed_by IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM users WHERE id = v_changed_by) THEN
+        v_changed_by := NULL;
+    END IF;
+
+    INSERT INTO audit_log (table_name, record_id, action, old_data, new_data, changed_by)
+    VALUES (
+        TG_TABLE_NAME,
+        (COALESCE(v_new, v_old)->>'id')::INTEGER,
+        TG_OP,
+        v_old,
+        v_new,
+        v_changed_by
+    );
+
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER trg_audit_users
+    AFTER INSERT OR UPDATE OR DELETE ON users
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
+
+CREATE TRIGGER trg_audit_movies
+    AFTER INSERT OR UPDATE OR DELETE ON movies
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
+
+CREATE TRIGGER trg_audit_actors
+    AFTER INSERT OR UPDATE OR DELETE ON actors
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
+
+CREATE TRIGGER trg_audit_creators
+    AFTER INSERT OR UPDATE OR DELETE ON creators
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
+
+CREATE TRIGGER trg_audit_genres
+    AFTER INSERT OR UPDATE OR DELETE ON genres
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
+
+CREATE TRIGGER trg_audit_reviews
+    AFTER INSERT OR UPDATE OR DELETE ON reviews
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
+
+CREATE TRIGGER trg_audit_watchlists
+    AFTER INSERT OR UPDATE OR DELETE ON watchlists
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
+
+CREATE TRIGGER trg_audit_subscription_plans
+    AFTER INSERT OR UPDATE OR DELETE ON subscription_plans
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
+
+CREATE TRIGGER trg_audit_user_subscriptions
+    AFTER INSERT OR UPDATE OR DELETE ON user_subscriptions
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
