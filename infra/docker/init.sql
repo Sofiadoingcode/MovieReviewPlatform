@@ -208,9 +208,6 @@ CREATE INDEX idx_audit_log_table_record
 CREATE INDEX idx_audit_log_changed_at
     ON audit_log(changed_at);
 
--- Generic audit trigger: writes one audit_log row per inserted, updated or
--- deleted row. The application can identify the acting user by running
--- SET LOCAL app.current_user_id = '<id>' inside its transaction.
 CREATE FUNCTION audit_trigger()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -227,7 +224,6 @@ BEGIN
         v_new := to_jsonb(NEW);
     END IF;
 
-    -- Never store password hashes in the audit log.
     IF TG_TABLE_NAME = 'users' THEN
         v_old := v_old - 'password_hash';
         v_new := v_new - 'password_hash';
@@ -235,7 +231,6 @@ BEGIN
 
     v_changed_by := NULLIF(current_setting('app.current_user_id', true), '')::INTEGER;
 
-    -- The acting user may have just been deleted (e.g. deleting their own account).
     IF v_changed_by IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM users WHERE id = v_changed_by) THEN
         v_changed_by := NULL;
