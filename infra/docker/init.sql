@@ -140,7 +140,9 @@ CREATE TABLE subscription_plans (
     price DECIMAL(10, 2) NOT NULL,
     duration_days INTEGER NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_subscription_plans_price
+        CHECK (price >= 0)
 );
 
 CREATE TABLE user_subscriptions (
