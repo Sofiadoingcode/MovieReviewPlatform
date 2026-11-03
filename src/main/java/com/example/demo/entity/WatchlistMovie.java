@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.LocalDateTime;
 
@@ -23,12 +25,14 @@ public class WatchlistMovie {
 
     @MapsId("watchlistId")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "watchlist_id")
+    @JoinColumn(name = "watchlist_id", foreignKey = @ForeignKey(name = "fk_movie_watchlists_watchlist"))
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Watchlist watchlist;
 
     @MapsId("movieId")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "movie_id")
+    @JoinColumn(name = "movie_id", foreignKey = @ForeignKey(name = "fk_movie_watchlists_movie"))
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private Movie movie;
 
     @CreationTimestamp

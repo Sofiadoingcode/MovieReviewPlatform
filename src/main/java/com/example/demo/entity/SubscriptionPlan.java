@@ -11,6 +11,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -19,6 +21,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Table(name = "subscription_plans")
 @Check(name = "chk_subscription_plans_price", constraints = "price >= 0")
+@Check(name = "chk_subscription_plans_duration", constraints = "duration_days > 0")
 public class SubscriptionPlan {
 
     @Id
@@ -33,6 +36,9 @@ public class SubscriptionPlan {
 
     @Column(name = "duration_days", nullable = false)
     private Integer durationDays;
+
+    @OneToMany(mappedBy = "plan")
+    private List<UserSubscription> subscriptions = new ArrayList<>();
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

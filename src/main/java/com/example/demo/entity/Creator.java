@@ -9,6 +9,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Getter
@@ -27,6 +29,9 @@ public class Creator {
 
     @Column(name = "image_url", length = 500)
     private String imageUrl;
+
+    @ManyToMany(mappedBy = "creators")
+    private Set<Movie> movies = new HashSet<>();
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

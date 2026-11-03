@@ -19,7 +19,11 @@ CREATE TABLE movies (
     trailer_url VARCHAR(500),
     duration_minutes INTEGER,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_movies_release_year
+        CHECK (release_year >= 1888),
+    CONSTRAINT chk_movies_duration
+        CHECK (duration_minutes > 0)
 );
 
 CREATE TABLE actors (
@@ -52,7 +56,9 @@ CREATE TABLE watchlists (
     CONSTRAINT fk_watchlists_user
         FOREIGN KEY (user_id)
         REFERENCES users(id)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT unique_user_watchlist_name
+        UNIQUE (user_id, name)
 );
 
 CREATE TABLE movie_watchlists (
@@ -142,7 +148,9 @@ CREATE TABLE subscription_plans (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_subscription_plans_price
-        CHECK (price >= 0)
+        CHECK (price >= 0),
+    CONSTRAINT chk_subscription_plans_duration
+        CHECK (duration_days > 0)
 );
 
 CREATE TABLE user_subscriptions (
@@ -155,6 +163,8 @@ CREATE TABLE user_subscriptions (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_user_subscriptions_status
         CHECK (status IN ('ACTIVE', 'EXPIRED', 'CANCELLED')),
+    CONSTRAINT chk_user_subscriptions_period
+        CHECK (expires_at > started_at),
     CONSTRAINT fk_user_subscriptions_user
         FOREIGN KEY (user_id)
         REFERENCES users(id)
