@@ -31,8 +31,9 @@ public class UserSubscription {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    // ON DELETE RESTRICT: a plan with subscribers cannot be deleted
+    // a plan with subscribers cannot be deleted
     @JoinColumn(name = "plan_id", nullable = false, foreignKey = @ForeignKey(name = "fk_user_subscriptions_plan"))
+    @OnDelete(action = OnDeleteAction.RESTRICT)
     private SubscriptionPlan plan;
 
     @Column(name = "started_at", nullable = false)
