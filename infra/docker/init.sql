@@ -129,7 +129,9 @@ CREATE TABLE reviews (
         REFERENCES movies(id)
         ON DELETE CASCADE,
     CONSTRAINT unique_user_movie_review
-        UNIQUE (user_id, movie_id)
+        UNIQUE (user_id, movie_id),
+    CONSTRAINT chk_reviews_rating
+        CHECK (rating BETWEEN 1 AND 10)
 );
 
 CREATE TABLE subscription_plans (
@@ -147,7 +149,10 @@ CREATE TABLE user_subscriptions (
     plan_id INTEGER NOT NULL,
     started_at TIMESTAMP NOT NULL,
     expires_at TIMESTAMP NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_user_subscriptions_status
+        CHECK (status IN ('ACTIVE', 'EXPIRED', 'CANCELLED')),
     CONSTRAINT fk_user_subscriptions_user
         FOREIGN KEY (user_id)
         REFERENCES users(id)
