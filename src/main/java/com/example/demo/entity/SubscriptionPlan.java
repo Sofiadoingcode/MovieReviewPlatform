@@ -21,7 +21,7 @@ import java.util.List;
 @AllArgsConstructor
 @Table(name = "subscription_plans")
 @Check(name = "chk_subscription_plans_price", constraints = "price >= 0")
-@Check(name = "chk_subscription_plans_duration", constraints = "duration_days > 0")
+@Check(name = "chk_subscription_plans_duration", constraints = "duration_days >= 0")
 public class SubscriptionPlan {
 
     @Id
