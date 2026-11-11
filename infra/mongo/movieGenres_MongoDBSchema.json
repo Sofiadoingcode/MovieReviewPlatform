@@ -1,0 +1,17 @@
+{
+  "$jsonSchema": {
+    "title": "movieGenres",
+    "bsonType": "object",
+    "properties": {
+      "_id": {
+        "bsonType": "objectId"
+      },
+      "movieId": {
+        "bsonType": "int"
+      },
+      "genreId": {
+        "bsonType": "int"
+      }
+    }
+  }
+}

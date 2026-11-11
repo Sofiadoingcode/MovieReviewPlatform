@@ -1,0 +1,53 @@
+{
+  "$jsonSchema": {
+    "title": "movies",
+    "bsonType": "object",
+    "properties": {
+      "_id": {
+        "bsonType": "objectId"
+      },
+      "id": {
+        "bsonType": "int"
+      },
+      "title": {
+        "bsonType": "string"
+      },
+      "releaseYear": {
+        "bsonType": [
+          "int",
+          "null"
+        ]
+      },
+      "description": {
+        "bsonType": [
+          "string",
+          "null"
+        ]
+      },
+      "posterUrl": {
+        "bsonType": [
+          "string",
+          "null"
+        ]
+      },
+      "trailerUrl": {
+        "bsonType": [
+          "string",
+          "null"
+        ]
+      },
+      "durationMinutes": {
+        "bsonType": [
+          "int",
+          "null"
+        ]
+      },
+      "createdAt": {
+        "bsonType": "date"
+      },
+      "updatedAt": {
+        "bsonType": "date"
+      }
+    }
+  }
+}

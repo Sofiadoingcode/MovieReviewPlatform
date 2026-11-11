@@ -1,0 +1,17 @@
+{
+  "$jsonSchema": {
+    "title": "movieCreators",
+    "bsonType": "object",
+    "properties": {
+      "_id": {
+        "bsonType": "objectId"
+      },
+      "movieId": {
+        "bsonType": "int"
+      },
+      "creatorId": {
+        "bsonType": "int"
+      }
+    }
+  }
+}

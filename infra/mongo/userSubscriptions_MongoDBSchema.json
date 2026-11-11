@@ -1,0 +1,32 @@
+{
+  "$jsonSchema": {
+    "title": "userSubscriptions",
+    "bsonType": "object",
+    "properties": {
+      "_id": {
+        "bsonType": "objectId"
+      },
+      "id": {
+        "bsonType": "int"
+      },
+      "userId": {
+        "bsonType": "int"
+      },
+      "planId": {
+        "bsonType": "int"
+      },
+      "startedAt": {
+        "bsonType": "date"
+      },
+      "expiresAt": {
+        "bsonType": "date"
+      },
+      "status": {
+        "bsonType": "string"
+      },
+      "createdAt": {
+        "bsonType": "date"
+      }
+    }
+  }
+}
