@@ -1,0 +1,75 @@
+openapi: "3.1.0"
+info:
+  title: "MovieReviewPlatform API"
+  description: "MovieReviewPlatform API"
+  version: "1.0.0"
+servers:
+  - url: "https://MovieReviewPlatform"
+paths:
+  /api/auth/register:
+    post:
+      summary: "POST api/auth/register"
+      operationId: "register"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /api/auth/login:
+    post:
+      summary: "POST api/auth/login"
+      operationId: "login"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+  /api/auth/logout:
+    post:
+      summary: "POST api/auth/logout"
+      operationId: "logout"
+      responses:
+        "204":
+          description: "No Content"
+components:
+  schemas:
+    RegisterRequest:
+      type: "object"
+      properties:
+        username:
+          type: "string"
+          nullable: true
+        password:
+          type: "string"
+          nullable: true
+    AuthResponse:
+      type: "object"
+      properties:
+        token:
+          type: "string"
+          nullable: true
+    LoginRequest:
+      type: "object"
+      properties:
+        username:
+          type: "string"
+          nullable: true
+        password:
+          type: "string"
+          nullable: true
