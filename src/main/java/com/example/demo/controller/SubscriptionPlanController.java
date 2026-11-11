@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 
 @RestController
-@RequestMapping("/subscriptionplans")
+@RequestMapping("/api/subscriptionplans")
 public class SubscriptionPlanController {
 
     @Autowired
