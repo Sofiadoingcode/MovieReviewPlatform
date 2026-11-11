@@ -2,7 +2,6 @@ package com.example.demo.repository;
 
 import com.example.demo.dto.SubscriptionPlanDto;
 import com.example.demo.entity.SubscriptionPlan;
-import com.example.demo.dto.SubscriptionPlanDTO;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;

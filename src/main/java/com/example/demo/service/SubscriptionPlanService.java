@@ -11,14 +11,11 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.ArrayList;
 
 @Service
-@RestController
-@RequestMapping("/subscriptionplans")
 public class SubscriptionPlanService {
 
     @Autowired
     private SubscriptionPlanRepository repository;
 
-    @GetMapping
     public ArrayList<SubscriptionPlanDto> getAllSubscriptionPlans() {
         return repository.getAllSubscriptionPlans();
     }
