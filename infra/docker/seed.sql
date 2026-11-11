@@ -175,24 +175,28 @@ INSERT INTO user_subscriptions (
     user_id,
     plan_id,
     started_at,
-    expires_at
+    expires_at,
+    status
 )
 VALUES
     (
         1,
         2,
         CURRENT_TIMESTAMP,
-        CURRENT_TIMESTAMP + INTERVAL '30 days'
+        CURRENT_TIMESTAMP + INTERVAL '30 days',
+     ACTIVE
     ),
     (
         2,
         3,
         CURRENT_TIMESTAMP,
-        CURRENT_TIMESTAMP + INTERVAL '365 days'
+        CURRENT_TIMESTAMP + INTERVAL '365 days',
+        EXPIRED
     ),
     (
         3,
         1,
         CURRENT_TIMESTAMP,
-        CURRENT_TIMESTAMP + INTERVAL '30 days'
+        CURRENT_TIMESTAMP + INTERVAL '30 days',
+     CANCLLED
     );
