@@ -47,6 +47,138 @@ paths:
       responses:
         "204":
           description: "No Content"
+  /api/usersubscriptions:
+    post:
+      summary: "POST api/usersubscriptions"
+      operationId: "createUserSubscription"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSubscriptionDto"
+        required: true
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserSubscriptionDto"
+  /api/subscriptionplans:
+    get:
+      summary: "GET api/subscriptionplans"
+      operationId: "getAllSubscriptionPlans"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SubscriptionPlanDto"
+  /api/movies:
+    get:
+      summary: "GET api/movies"
+      operationId: "browse"
+      parameters:
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            default: "0"
+        - name: "size"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int32"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MovieSummary"
+  /api/movies/search:
+    get:
+      summary: "GET api/movies/search"
+      operationId: "search"
+      parameters:
+        - name: "keyword"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            default: "0"
+        - name: "size"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int32"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MovieSummary"
+  /api/movies/{movieId}:
+    get:
+      summary: "GET api/movies/{movieId}"
+      operationId: "getDetails"
+      parameters:
+        - name: "movieId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int32"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MovieDetails"
+  /api/movies/{movieId}/reviews:
+    get:
+      summary: "GET api/movies/{movieId}/reviews"
+      operationId: "getReviews"
+      parameters:
+        - name: "movieId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int32"
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            default: "0"
+        - name: "size"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int32"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MovieReview"
 components:
   schemas:
     RegisterRequest:
@@ -72,4 +204,177 @@ components:
           nullable: true
         password:
           type: "string"
+          nullable: true
+    UserSubscriptionDto:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        userId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        planId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        startedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        expiresAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        status:
+          type: "string"
+          nullable: true
+          enum:
+            - "ACTIVE"
+            - "EXPIRED"
+            - "CANCELLED"
+        createdAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+    BigDecimal:
+      type: "object"
+      properties: { }
+    SubscriptionPlanDto:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        name:
+          type: "string"
+          nullable: true
+        price:
+          nullable: true
+          $ref: "#/components/schemas/BigDecimal"
+        durationDays:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        createdAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        updatedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+    MovieSummary:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        title:
+          type: "string"
+          nullable: true
+        releaseYear:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        posterUrl:
+          type: "string"
+          nullable: true
+    Person:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        name:
+          type: "string"
+          nullable: true
+        imageUrl:
+          type: "string"
+          nullable: true
+    Genre:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        name:
+          type: "string"
+          nullable: true
+    MovieDetails:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        title:
+          type: "string"
+          nullable: true
+        releaseYear:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        description:
+          type: "string"
+          nullable: true
+        posterUrl:
+          type: "string"
+          nullable: true
+        trailerUrl:
+          type: "string"
+          nullable: true
+        durationMinutes:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        actors:
+          type: "array"
+          nullable: true
+          items:
+            $ref: "#/components/schemas/Person"
+        creators:
+          type: "array"
+          nullable: true
+          items:
+            $ref: "#/components/schemas/Person"
+        genres:
+          type: "array"
+          nullable: true
+          items:
+            $ref: "#/components/schemas/Genre"
+    MovieReview:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        userId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        username:
+          type: "string"
+          nullable: true
+        rating:
+          type: "integer"
+          format: "int32"
+          nullable: true
+        text:
+          type: "string"
+          nullable: true
+        createdAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        updatedAt:
+          type: "string"
+          format: "date-time"
           nullable: true
