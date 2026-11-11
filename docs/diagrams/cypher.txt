@@ -1,0 +1,4 @@
+CREATE ()-[:acted_in]->(movie)-[:in_genre]->(),
+()-[:created]->(movie)<-[:contains_a]-(watchlist),
+()<-[:is_subscribed]-(user)-[:has_a]->(watchlist),
+(user)-[:writes_a]->()-[:reviews_a]->(movie)
