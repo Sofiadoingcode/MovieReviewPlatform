@@ -1,5 +1,6 @@
 package com.example.moviereviewplatform.service;
 
+import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.entity.SubscriptionPlan;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
@@ -14,6 +15,7 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 public class UserSubscriptionService {
@@ -58,5 +60,21 @@ public class UserSubscriptionService {
                 userSubscriptionRepository.save(subscription);
 
         return new UserSubscriptionDto(savedSubscription);
+    }
+
+    public SubscriptionPlanDto getActiveSubscriptionPlan(Integer userId) {
+        Optional<UserSubscription> subscription =
+                userSubscriptionRepository.findByUserIdAndStatus(
+                        userId,
+                        SubscriptionStatus.ACTIVE
+                );
+
+        if (subscription.isEmpty()) {
+            return null;
+        }
+
+        SubscriptionPlan plan = subscription.get().getPlan();
+
+        return new SubscriptionPlanDto(plan);
     }
 }
