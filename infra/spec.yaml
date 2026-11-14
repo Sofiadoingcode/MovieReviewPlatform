@@ -76,6 +76,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/SubscriptionPlanDto"
   /api/movies:
+    post:
+      summary: "Create a movie"
+      operationId: "createMovie"
+      description: "Requires authentication; admin-only authorization is not yet implemented."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMovieRequest"
+      responses:
+        "201":
+          description: "Created"
+          headers:
+            Location:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieDetails"
+        "400":
+          description: "Invalid movie data"
+        "401":
+          description: "Authentication required"
     get:
       summary: "GET api/movies"
       operationId: "browse"
@@ -148,6 +173,33 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/MovieDetails"
+  /api/movies/{movieId}/imdb-rating:
+    get:
+      summary: "Get the IMDb rating reported by OMDb for a movie"
+      operationId: "getImdbRating"
+      description: "Requires authentication and an OMDB_API_KEY. Matches the local movie by title and, when available, release year."
+      parameters:
+        - name: "movieId"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int32"
+      responses:
+        "200":
+          description: "Matched movie and IMDb rating; rating and votes are null when unavailable"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImdbRating"
+        "401":
+          description: "Authentication required"
+        "404":
+          description: "Local movie or OMDb match not found"
+        "502":
+          description: "OMDb request or response failed"
+        "503":
+          description: "OMDb API key is not configured"
   /api/movies/{movieId}/reviews:
     get:
       summary: "GET api/movies/{movieId}/reviews"
@@ -181,6 +233,55 @@ paths:
                 $ref: "#/components/schemas/MovieReview"
 components:
   schemas:
+    ImdbRating:
+      type: "object"
+      properties:
+        source:
+          type: "string"
+          example: "IMDb via OMDb"
+        imdbId:
+          type: "string"
+        title:
+          type: "string"
+        year:
+          type: "string"
+        rating:
+          type: "string"
+          nullable: true
+        votes:
+          type: "string"
+          nullable: true
+    CreateMovieRequest:
+      type: "object"
+      required:
+        - title
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+          description: "Must not be blank."
+        releaseYear:
+          type: "integer"
+          format: "int32"
+          minimum: 1888
+          nullable: true
+        description:
+          type: "string"
+          nullable: true
+        posterUrl:
+          type: "string"
+          maxLength: 500
+          nullable: true
+        trailerUrl:
+          type: "string"
+          maxLength: 500
+          nullable: true
+        durationMinutes:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          nullable: true
     RegisterRequest:
       type: "object"
       properties:
