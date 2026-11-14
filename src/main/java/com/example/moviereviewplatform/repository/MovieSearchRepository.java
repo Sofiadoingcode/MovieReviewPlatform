@@ -1,5 +1,7 @@
 package com.example.moviereviewplatform.repository;
 
+import com.example.moviereviewplatform.entity.Actor;
+import com.example.moviereviewplatform.entity.Creator;
 import com.example.moviereviewplatform.entity.Movie;
 import com.example.moviereviewplatform.entity.Review;
 import jakarta.persistence.EntityManager;
@@ -23,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 
 @Repository
-@Transactional(readOnly = true)
 public class MovieSearchRepository {
     // EXISTS matches related names without duplicating movies in search results.
     private static final String SEARCH_CONDITION = """
@@ -100,12 +101,76 @@ public class MovieSearchRepository {
                         .sorted(Comparator.comparing(Genre::name).thenComparing(Genre::id)).toList()));
     }
 
+    @Transactional(readOnly = true)
+    public Optional<MovieSummary> findMovieForRating(int movieId) {
+        return Optional.ofNullable(em.find(Movie.class, movieId)).map(MovieSearchRepository::toSummary);
+    }
+
+    /**
+     * @return the actor's details, or empty if no actor has the requested ID
+     */
+    @Transactional(readOnly = true)
+    public Optional<Person> findActor(int actorId) {
+        return Optional.ofNullable(em.find(Actor.class, actorId))
+                .map(actor -> new Person(actor.getId(), actor.getName(), actor.getImageUrl()));
+    }
+
+    /**
+     * @return the actor's movies ordered by ID, or empty if the actor does not exist
+     */
+    @Transactional(readOnly = true)
+    public Optional<List<MovieSummary>> findActorMovies(int actorId) {
+        if (em.find(Actor.class, actorId) == null) {
+            return Optional.empty();
+        }
+        List<MovieSummary> movies = em.createQuery("""
+                select m from Movie m join m.actors a
+                where a.id = :actorId order by m.id
+                """, Movie.class)
+                .setParameter("actorId", actorId)
+                .getResultList()
+                .stream()
+                .map(MovieSearchRepository::toSummary)
+                .toList();
+        return Optional.of(movies);
+    }
+
+    /**
+     * @return the creator's details, or empty if no creator has the requested ID
+     */
+    @Transactional(readOnly = true)
+    public Optional<Person> findCreator(int creatorId) {
+        return Optional.ofNullable(em.find(Creator.class, creatorId))
+                .map(creator -> new Person(creator.getId(), creator.getName(), creator.getImageUrl()));
+    }
+
+    /**
+     * @return the creator's movies ordered by ID, or empty if the creator does not exist
+     */
+    @Transactional(readOnly = true)
+    public Optional<List<MovieSummary>> findCreatorMovies(int creatorId) {
+        if (em.find(Creator.class, creatorId) == null) {
+            return Optional.empty();
+        }
+        List<MovieSummary> movies = em.createQuery("""
+                select m from Movie m join m.creators c
+                where c.id = :creatorId order by m.id
+                """, Movie.class)
+                .setParameter("creatorId", creatorId)
+                .getResultList()
+                .stream()
+                .map(MovieSearchRepository::toSummary)
+                .toList();
+        return Optional.of(movies);
+    }
+
     /**
      * Retrieves a page of a movie's reviews, ordered by creation time and review ID,
      * both descending, with each reviewer's ID and username.
      *
      * @return the review page and total count, or empty if no movie has the requested ID
      */
+    @Transactional(readOnly = true)
     public Optional<Page<MovieReview>> findReviews(int movieId, int page, int size) {
         PageRequest request = PageRequest.of(page, size);
         if (em.find(Movie.class, movieId) == null) {
@@ -121,6 +186,22 @@ public class MovieSearchRepository {
         return Optional.of(toPage(query, total, request, review -> new MovieReview(
                 review.getId(), review.getUser().getId(), review.getUser().getUsername(),
                 review.getRating(), review.getText(), review.getCreatedAt(), review.getUpdatedAt())));
+    }
+
+    /**
+     * Deletes a movie by its ID along with all related data (actors, creators, genres, reviews, watchlist entries).
+     * Cascade delete is handled by the database.
+     *
+     * @return true if movie was deleted, false if movie not found
+     */
+    @Transactional
+    public boolean deleteMovie(int movieId) {
+        Movie movie = em.find(Movie.class, movieId);
+        if (movie == null) {
+            return false;
+        }
+        em.remove(movie);
+        return true;
     }
 
     // Converts an entity to the smaller shape returned by browse and search.
