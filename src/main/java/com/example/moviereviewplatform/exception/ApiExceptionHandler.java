@@ -21,4 +21,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleBadCredentials() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid username or password");
     }
+
+    @ExceptionHandler(MovieNotFoundException.class)
+    public ProblemDetail handleMovieNotFound() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Movie not found");
+    }
+
+    @ExceptionHandler(ReviewAlreadyExistsException.class)
+    public ProblemDetail handleReviewAlreadyExists() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "You have already reviewed this movie");
+    }
 }
