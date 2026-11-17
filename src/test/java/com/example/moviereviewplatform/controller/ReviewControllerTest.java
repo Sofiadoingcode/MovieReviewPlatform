@@ -194,7 +194,7 @@ class ReviewControllerTest {
     }
 
     private MockHttpServletRequestBuilder reviewPost(Integer movieId, String json) {
-        return post("/api/movies/{movieId}/reviews", movieId)
+        return post("/api/postgres/movies/{movieId}/reviews", movieId)
                 .contentType(APPLICATION_JSON)
                 .content(json);
     }

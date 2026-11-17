@@ -1,22 +1,26 @@
 package com.example.moviereviewplatform.controller;
 
-import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
-import com.example.moviereviewplatform.service.SubscriptionPlanService;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.ArrayList;
+import com.example.moviereviewplatform.database.DatabaseType;
+import com.example.moviereviewplatform.dto.SubscriptionPlanResponse;
+import com.example.moviereviewplatform.service.SubscriptionService;
+import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/subscriptionplans")
+@RequestMapping(DatabaseType.API_BASE + "/subscription-plans")
 public class SubscriptionPlanController {
 
-    @Autowired
-    private SubscriptionPlanService subscriptionPlanService;
+    private final SubscriptionService subscriptionService;
+
+    public SubscriptionPlanController(SubscriptionService subscriptionService) {
+        this.subscriptionService = subscriptionService;
+    }
 
     @GetMapping
-    public ArrayList<SubscriptionPlanDto> getAllSubscriptionPlans() {
-        return subscriptionPlanService.getAllSubscriptionPlans();
+    public List<SubscriptionPlanResponse> list(@PathVariable DatabaseType db) {
+        return subscriptionService.plans(db);
     }
 }

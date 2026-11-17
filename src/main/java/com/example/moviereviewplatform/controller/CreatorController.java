@@ -1,31 +1,33 @@
 package com.example.moviereviewplatform.controller;
 
-import com.example.moviereviewplatform.repository.MovieSearchRepository;
-import com.example.moviereviewplatform.repository.MovieSearchRepository.MovieSummary;
-import com.example.moviereviewplatform.repository.MovieSearchRepository.Person;
+import com.example.moviereviewplatform.database.DatabaseType;
+import com.example.moviereviewplatform.database.PersonRole;
+import com.example.moviereviewplatform.dto.MovieSummary;
+import com.example.moviereviewplatform.dto.Person;
+import com.example.moviereviewplatform.service.MovieService;
 import java.util.List;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/creators")
+@RequestMapping(DatabaseType.API_BASE + "/creators")
 public class CreatorController {
-    private final MovieSearchRepository movieSearchRepository;
 
-    public CreatorController(MovieSearchRepository movieSearchRepository) {
-        this.movieSearchRepository = movieSearchRepository;
+    private final MovieService movieService;
+
+    public CreatorController(MovieService movieService) {
+        this.movieService = movieService;
     }
 
     @GetMapping("/{creatorId}")
-    public ResponseEntity<Person> getCreator(@PathVariable int creatorId) {
-        return ResponseEntity.of(movieSearchRepository.findCreator(creatorId));
+    public Person get(@PathVariable DatabaseType db, @PathVariable int creatorId) {
+        return movieService.getPerson(db, PersonRole.CREATOR, creatorId);
     }
 
     @GetMapping("/{creatorId}/movies")
-    public ResponseEntity<List<MovieSummary>> getCreatorMovies(@PathVariable int creatorId) {
-        return ResponseEntity.of(movieSearchRepository.findCreatorMovies(creatorId));
+    public List<MovieSummary> movies(@PathVariable DatabaseType db, @PathVariable int creatorId) {
+        return movieService.moviesOfPerson(db, PersonRole.CREATOR, creatorId);
     }
 }

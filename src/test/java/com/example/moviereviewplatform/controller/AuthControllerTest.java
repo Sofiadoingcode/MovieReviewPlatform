@@ -184,7 +184,7 @@ class AuthControllerTest {
 
     @Test
     void logoutReturnsNoContentWithoutToken() throws Exception {
-        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/postgres/auth/logout")).andExpect(status().isNoContent());
     }
 
     @Test
@@ -195,7 +195,7 @@ class AuthControllerTest {
         String expired = jwtEncoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
 
-        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + expired))
+        mockMvc.perform(post("/api/postgres/auth/logout").header("Authorization", "Bearer " + expired))
                 .andExpect(status().isNoContent());
     }
 
@@ -211,13 +211,13 @@ class AuthControllerTest {
     }
 
     private ResultActions login(String json) throws Exception {
-        return mockMvc.perform(post("/api/auth/login")
+        return mockMvc.perform(post("/api/postgres/auth/login")
                 .contentType(APPLICATION_JSON)
                 .content(json));
     }
 
     private ResultActions register(String json) throws Exception {
-        return mockMvc.perform(post("/api/auth/register")
+        return mockMvc.perform(post("/api/postgres/auth/register")
                 .contentType(APPLICATION_JSON)
                 .content(json));
     }

@@ -1,40 +1,66 @@
 package com.example.moviereviewplatform.service;
 
-import com.example.moviereviewplatform.entity.User;
-import com.example.moviereviewplatform.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.example.moviereviewplatform.database.DataAccess;
+import com.example.moviereviewplatform.database.DatabaseType;
+import com.example.moviereviewplatform.database.UserAccount;
+import com.example.moviereviewplatform.dto.UpdateUserRequest;
+import com.example.moviereviewplatform.dto.UserResponse;
+import com.example.moviereviewplatform.exception.ForbiddenException;
+import com.example.moviereviewplatform.exception.NotFoundException;
+import com.example.moviereviewplatform.exception.UsernameTakenException;
+import java.util.List;
+import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class UserService {
 
-    @Autowired
-    private UserRepository userRepository;
+    private final Map<DatabaseType, DataAccess> databases;
+    private final PasswordEncoder passwordEncoder;
 
-    public boolean deleteUser(Integer id) {
-
-        if (!userRepository.existsById(id)) {
-            return false;
-        }
-
-        userRepository.deleteById(id);
-
-        return true;
+    public UserService(List<DataAccess> databases, PasswordEncoder passwordEncoder) {
+        this.databases = DataAccess.byType(databases);
+        this.passwordEncoder = passwordEncoder;
     }
 
-    public boolean updateUser(Integer id, User updatedUser) {
+    public UserAccount currentUser(DatabaseType db, String username) {
+        return databases.get(db).findUserByUsername(username)
+                .orElseThrow(() -> new BadCredentialsException("Unknown user"));
+    }
 
-        User user = userRepository.findById(id).orElse(null);
-
-        if (user == null) {
-            return false;
+    public void requireSelf(DatabaseType db, int userId, String callerUsername) {
+        databases.get(db).findUser(userId).orElseThrow(() -> new NotFoundException("User not found"));
+        if (currentUser(db, callerUsername).id() != userId) {
+            throw new ForbiddenException("You can only access your own account");
         }
+    }
 
-        user.setUsername(updatedUser.getUsername());
-        user.setPasswordHash(updatedUser.getPasswordHash());
+    public UserResponse get(DatabaseType db, int userId) {
+        return databases.get(db).findUser(userId)
+                .map(UserAccount::toResponse)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+    }
 
-        userRepository.save(user);
+    public UserResponse update(DatabaseType db, int userId, String callerUsername, UpdateUserRequest request) {
+        requireSelf(db, userId, callerUsername);
+        DataAccess data = databases.get(db);
+        boolean renamed = !data.findUser(userId).orElseThrow().username().equals(request.username());
+        if (renamed && data.usernameExists(request.username())) {
+            throw new UsernameTakenException(request.username());
+        }
+        try {
+            return data.updateUser(userId, request.username(), passwordEncoder.encode(request.password()))
+                    .toResponse();
+        } catch (DataIntegrityViolationException e) {
+            throw new UsernameTakenException(request.username());
+        }
+    }
 
-        return true;
+    public void delete(DatabaseType db, int userId, String callerUsername) {
+        requireSelf(db, userId, callerUsername);
+        databases.get(db).deleteUser(userId);
     }
 }

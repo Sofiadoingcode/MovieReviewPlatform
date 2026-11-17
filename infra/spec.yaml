@@ -1,15 +1,331 @@
-openapi: "3.1.0"
+openapi: 3.1.0
 info:
-  title: "MovieReviewPlatform API"
-  description: "MovieReviewPlatform API"
-  version: "1.0.0"
+  title: MovieReviewPlatform API
+  version: 2.0.0
 servers:
-  - url: "https://MovieReviewPlatform"
+- url: http://localhost:8080
+  description: Generated server url
 paths:
-  /api/auth/register:
+  /api/{db}/users/{userId}:
+    get:
+      tags:
+      - user-controller
+      operationId: get
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+    put:
+      tags:
+      - user-controller
+      operationId: update
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+    delete:
+      tags:
+      - user-controller
+      operationId: delete
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "204":
+          description: No Content
+  /api/{db}/users/{userId}/subscriptions:
+    get:
+      tags:
+      - user-subscription-controller
+      operationId: list
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - EXPIRED
+          - CANCELLED
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserSubscriptionResponse"
     post:
-      summary: "POST api/auth/register"
-      operationId: "register"
+      tags:
+      - user-subscription-controller
+      operationId: create
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubscriptionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserSubscriptionResponse"
+  /api/{db}/movies:
+    get:
+      tags:
+      - movie-controller
+      operationId: list_1
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseMovieSummary"
+    post:
+      tags:
+      - movie-controller
+      operationId: create_1
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMovieRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MovieDetails"
+  /api/{db}/movies/{movieId}/reviews:
+    get:
+      tags:
+      - review-controller
+      operationId: list_2
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: movieId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResponseMovieReview"
+    post:
+      tags:
+      - review-controller
+      operationId: create_2
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: movieId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+  /api/{db}/auth/register:
+    post:
+      tags:
+      - auth-controller
+      operationId: register
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
       requestBody:
         content:
           application/json:
@@ -18,15 +334,44 @@ paths:
         required: true
       responses:
         "200":
-          description: "OK"
+          description: OK
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/AuthResponse"
-  /api/auth/login:
+  /api/{db}/auth/logout:
     post:
-      summary: "POST api/auth/login"
-      operationId: "login"
+      tags:
+      - auth-controller
+      operationId: logout
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      responses:
+        "204":
+          description: No Content
+  /api/{db}/auth/login:
+    post:
+      tags:
+      - auth-controller
+      operationId: login
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
       requestBody:
         content:
           application/json:
@@ -35,447 +380,612 @@ paths:
         required: true
       responses:
         "200":
-          description: "OK"
+          description: OK
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/AuthResponse"
-  /api/auth/logout:
-    post:
-      summary: "POST api/auth/logout"
-      operationId: "logout"
+  /api/{db}/users/{userId}/subscriptions/{subscriptionId}:
+    get:
+      tags:
+      - user-subscription-controller
+      operationId: get_1
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: subscriptionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserSubscriptionResponse"
+  /api/{db}/subscription-plans:
+    get:
+      tags:
+      - subscription-plan-controller
+      operationId: list_3
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionPlanResponse"
+  /api/{db}/movies/{movieId}:
+    get:
+      tags:
+      - movie-controller
+      operationId: get_2
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: movieId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MovieDetails"
+    delete:
+      tags:
+      - movie-controller
+      operationId: delete_1
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: movieId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
       responses:
         "204":
-          description: "No Content"
-  /api/usersubscriptions:
-    post:
-      summary: "POST api/usersubscriptions"
-      operationId: "createUserSubscription"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UserSubscriptionDto"
+          description: No Content
+  /api/{db}/movies/{movieId}/reviews/{reviewId}:
+    get:
+      tags:
+      - review-controller
+      operationId: get_3
+      parameters:
+      - name: db
+        in: path
         required: true
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/UserSubscriptionDto"
-  /api/subscriptionplans:
-    get:
-      summary: "GET api/subscriptionplans"
-      operationId: "getAllSubscriptionPlans"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/SubscriptionPlanDto"
-  /api/movies:
-    post:
-      summary: "Create a movie"
-      operationId: "createMovie"
-      description: "Requires authentication; admin-only authorization is not yet implemented."
-      requestBody:
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: movieId
+        in: path
         required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateMovieRequest"
-      responses:
-        "201":
-          description: "Created"
-          headers:
-            Location:
-              schema:
-                type: "string"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MovieDetails"
-        "400":
-          description: "Invalid movie data"
-        "401":
-          description: "Authentication required"
-    get:
-      summary: "GET api/movies"
-      operationId: "browse"
-      parameters:
-        - name: "page"
-          in: "query"
-          required: false
-          schema:
-            type: "integer"
-            format: "int32"
-            default: "0"
-        - name: "size"
-          in: "query"
-          required: true
-          schema:
-            type: "integer"
-            format: "int32"
+        schema:
+          type: integer
+          format: int32
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
       responses:
         "200":
-          description: "OK"
+          description: OK
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/MovieSummary"
-  /api/movies/search:
+                $ref: "#/components/schemas/ReviewResponse"
+  /api/{db}/movies/{movieId}/imdb-rating:
     get:
-      summary: "GET api/movies/search"
-      operationId: "search"
+      tags:
+      - movie-controller
+      operationId: imdbRating
       parameters:
-        - name: "keyword"
-          in: "query"
-          required: false
-          schema:
-            type: "string"
-        - name: "page"
-          in: "query"
-          required: false
-          schema:
-            type: "integer"
-            format: "int32"
-            default: "0"
-        - name: "size"
-          in: "query"
-          required: true
-          schema:
-            type: "integer"
-            format: "int32"
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: movieId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
       responses:
         "200":
-          description: "OK"
+          description: OK
           content:
             '*/*':
-              schema:
-                $ref: "#/components/schemas/MovieSummary"
-  /api/movies/{movieId}:
-    get:
-      summary: "GET api/movies/{movieId}"
-      operationId: "getDetails"
-      parameters:
-        - name: "movieId"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int32"
-      responses:
-        "200":
-          description: "OK"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/MovieDetails"
-  /api/movies/{movieId}/imdb-rating:
-    get:
-      summary: "Get the IMDb rating reported by OMDb for a movie"
-      operationId: "getImdbRating"
-      description: "Requires authentication and an OMDB_API_KEY. Matches the local movie by title and, when available, release year."
-      parameters:
-        - name: "movieId"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int32"
-      responses:
-        "200":
-          description: "Matched movie and IMDb rating; rating and votes are null when unavailable"
-          content:
-            application/json:
               schema:
                 $ref: "#/components/schemas/ImdbRating"
-        "401":
-          description: "Authentication required"
-        "404":
-          description: "Local movie or OMDb match not found"
-        "502":
-          description: "OMDb request or response failed"
-        "503":
-          description: "OMDb API key is not configured"
-  /api/movies/{movieId}/reviews:
+  /api/{db}/creators/{creatorId}:
     get:
-      summary: "GET api/movies/{movieId}/reviews"
-      operationId: "getReviews"
+      tags:
+      - creator-controller
+      operationId: get_4
       parameters:
-        - name: "movieId"
-          in: "path"
-          required: true
-          schema:
-            type: "integer"
-            format: "int32"
-        - name: "page"
-          in: "query"
-          required: false
-          schema:
-            type: "integer"
-            format: "int32"
-            default: "0"
-        - name: "size"
-          in: "query"
-          required: true
-          schema:
-            type: "integer"
-            format: "int32"
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: creatorId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
       responses:
         "200":
-          description: "OK"
+          description: OK
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/MovieReview"
+                $ref: "#/components/schemas/Person"
+  /api/{db}/creators/{creatorId}/movies:
+    get:
+      tags:
+      - creator-controller
+      operationId: movies
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: creatorId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MovieSummary"
+  /api/{db}/actors/{actorId}:
+    get:
+      tags:
+      - actor-controller
+      operationId: get_5
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: actorId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Person"
+  /api/{db}/actors/{actorId}/movies:
+    get:
+      tags:
+      - actor-controller
+      operationId: movies_1
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: actorId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MovieSummary"
 components:
   schemas:
-    ImdbRating:
-      type: "object"
+    UpdateUserRequest:
+      type: object
       properties:
-        source:
-          type: "string"
-          example: "IMDb via OMDb"
-        imdbId:
-          type: "string"
-        title:
-          type: "string"
-        year:
-          type: "string"
-        rating:
-          type: "string"
-          nullable: true
-        votes:
-          type: "string"
-          nullable: true
-    CreateMovieRequest:
-      type: "object"
+        username:
+          type: string
+          maxLength: 100
+          minLength: 3
+        password:
+          type: string
+          maxLength: 2147483647
+          minLength: 8
       required:
-        - title
-      properties:
-        title:
-          type: "string"
-          minLength: 1
-          maxLength: 255
-          description: "Must not be blank."
-        releaseYear:
-          type: "integer"
-          format: "int32"
-          minimum: 1888
-          nullable: true
-        description:
-          type: "string"
-          nullable: true
-        posterUrl:
-          type: "string"
-          maxLength: 500
-          nullable: true
-        trailerUrl:
-          type: "string"
-          maxLength: 500
-          nullable: true
-        durationMinutes:
-          type: "integer"
-          format: "int32"
-          minimum: 1
-          nullable: true
-    RegisterRequest:
-      type: "object"
-      properties:
-        username:
-          type: "string"
-          nullable: true
-        password:
-          type: "string"
-          nullable: true
-    AuthResponse:
-      type: "object"
-      properties:
-        token:
-          type: "string"
-          nullable: true
-    LoginRequest:
-      type: "object"
-      properties:
-        username:
-          type: "string"
-          nullable: true
-        password:
-          type: "string"
-          nullable: true
-    UserSubscriptionDto:
-      type: "object"
+      - password
+      - username
+    UserResponse:
+      type: object
       properties:
         id:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        userId:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        planId:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        startedAt:
-          type: "string"
-          format: "date-time"
-          nullable: true
-        expiresAt:
-          type: "string"
-          format: "date-time"
-          nullable: true
-        status:
-          type: "string"
-          nullable: true
-          enum:
-            - "ACTIVE"
-            - "EXPIRED"
-            - "CANCELLED"
+          type: integer
+          format: int32
+        username:
+          type: string
         createdAt:
-          type: "string"
-          format: "date-time"
-          nullable: true
-    BigDecimal:
-      type: "object"
-      properties: { }
-    SubscriptionPlanDto:
-      type: "object"
-      properties:
-        id:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        name:
-          type: "string"
-          nullable: true
-        price:
-          nullable: true
-          $ref: "#/components/schemas/BigDecimal"
-        durationDays:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        createdAt:
-          type: "string"
-          format: "date-time"
-          nullable: true
+          type: string
+          format: date-time
         updatedAt:
-          type: "string"
-          format: "date-time"
-          nullable: true
-    MovieSummary:
-      type: "object"
+          type: string
+          format: date-time
+    CreateSubscriptionRequest:
+      type: object
+      properties:
+        planId:
+          type: integer
+          format: int32
+        startedAt:
+          type: string
+          format: date-time
+      required:
+      - planId
+    SubscriptionPlanResponse:
+      type: object
       properties:
         id:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        title:
-          type: "string"
-          nullable: true
-        releaseYear:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        posterUrl:
-          type: "string"
-          nullable: true
-    Person:
-      type: "object"
-      properties:
-        id:
-          type: "integer"
-          format: "int32"
-          nullable: true
+          type: integer
+          format: int32
         name:
-          type: "string"
-          nullable: true
-        imageUrl:
-          type: "string"
-          nullable: true
-    Genre:
-      type: "object"
+          type: string
+        price:
+          type: number
+        durationDays:
+          type: integer
+          format: int32
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UserSubscriptionResponse:
+      type: object
       properties:
         id:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        name:
-          type: "string"
-          nullable: true
-    MovieDetails:
-      type: "object"
+          type: integer
+          format: int32
+        userId:
+          type: integer
+          format: int32
+        plan:
+          $ref: "#/components/schemas/SubscriptionPlanResponse"
+        startedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - EXPIRED
+          - CANCELLED
+        createdAt:
+          type: string
+          format: date-time
+    CreateMovieRequest:
+      type: object
       properties:
-        id:
-          type: "integer"
-          format: "int32"
-          nullable: true
         title:
-          type: "string"
-          nullable: true
+          type: string
+          maxLength: 255
+          minLength: 0
         releaseYear:
-          type: "integer"
-          format: "int32"
-          nullable: true
+          type: integer
+          format: int32
+          minimum: 1888
         description:
-          type: "string"
-          nullable: true
+          type: string
         posterUrl:
-          type: "string"
-          nullable: true
+          type: string
+          maxLength: 500
+          minLength: 0
         trailerUrl:
-          type: "string"
-          nullable: true
+          type: string
+          maxLength: 500
+          minLength: 0
         durationMinutes:
-          type: "integer"
-          format: "int32"
-          nullable: true
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - title
+    GenreSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        name:
+          type: string
+    MovieDetails:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        title:
+          type: string
+        releaseYear:
+          type: integer
+          format: int32
+        description:
+          type: string
+        posterUrl:
+          type: string
+        trailerUrl:
+          type: string
+        durationMinutes:
+          type: integer
+          format: int32
         actors:
-          type: "array"
-          nullable: true
+          type: array
           items:
             $ref: "#/components/schemas/Person"
         creators:
-          type: "array"
-          nullable: true
+          type: array
           items:
             $ref: "#/components/schemas/Person"
         genres:
-          type: "array"
-          nullable: true
+          type: array
           items:
-            $ref: "#/components/schemas/Genre"
-    MovieReview:
-      type: "object"
+            $ref: "#/components/schemas/GenreSummary"
+    Person:
+      type: object
       properties:
         id:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        userId:
-          type: "integer"
-          format: "int32"
-          nullable: true
-        username:
-          type: "string"
-          nullable: true
+          type: integer
+          format: int32
+        name:
+          type: string
+        imageUrl:
+          type: string
+    CreateReviewRequest:
+      type: object
+      properties:
         rating:
-          type: "integer"
-          format: "int32"
-          nullable: true
+          type: integer
+          format: int32
+          maximum: 10
+          minimum: 1
         text:
-          type: "string"
-          nullable: true
+          type: string
+      required:
+      - rating
+    ReviewResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        movieId:
+          type: integer
+          format: int32
+        userId:
+          type: integer
+          format: int32
+        rating:
+          type: integer
+          format: int32
+        text:
+          type: string
         createdAt:
-          type: "string"
-          format: "date-time"
-          nullable: true
+          type: string
+          format: date-time
         updatedAt:
-          type: "string"
-          format: "date-time"
-          nullable: true
+          type: string
+          format: date-time
+    RegisterRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          maxLength: 100
+          minLength: 3
+        password:
+          type: string
+          maxLength: 2147483647
+          minLength: 8
+      required:
+      - password
+      - username
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - password
+      - username
+    MovieSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        title:
+          type: string
+        releaseYear:
+          type: integer
+          format: int32
+        posterUrl:
+          type: string
+    PageResponseMovieSummary:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/MovieSummary"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    MovieReview:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        userId:
+          type: integer
+          format: int32
+        username:
+          type: string
+        rating:
+          type: integer
+          format: int32
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PageResponseMovieReview:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/MovieReview"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    ImdbRating:
+      type: object
+      properties:
+        source:
+          type: string
+        imdbId:
+          type: string
+        title:
+          type: string
+        year:
+          type: string
+        rating:
+          type: string
+        votes:
+          type: string

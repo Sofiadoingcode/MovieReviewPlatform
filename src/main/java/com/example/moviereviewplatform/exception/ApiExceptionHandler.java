@@ -11,10 +11,14 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
-    // DataIntegrityViolationException covers two registrations racing past the exists check
-    @ExceptionHandler({UsernameTakenException.class, DataIntegrityViolationException.class})
-    public ProblemDetail handleUsernameTaken() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Username is already taken");
+    @ExceptionHandler(NotFoundException.class)
+    public ProblemDetail handleNotFound(NotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ProblemDetail handleForbidden(ForbiddenException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
     @ExceptionHandler(BadCredentialsException.class)
@@ -22,13 +26,18 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Invalid username or password");
     }
 
-    @ExceptionHandler(MovieNotFoundException.class)
-    public ProblemDetail handleMovieNotFound() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Movie not found");
+    @ExceptionHandler(UsernameTakenException.class)
+    public ProblemDetail handleUsernameTaken() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Username is already taken");
     }
 
     @ExceptionHandler(ReviewAlreadyExistsException.class)
     public ProblemDetail handleReviewAlreadyExists() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "You have already reviewed this movie");
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleConflict() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The request conflicts with existing data");
     }
 }

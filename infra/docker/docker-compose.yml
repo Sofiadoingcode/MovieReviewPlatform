@@ -27,9 +27,24 @@ services:
     networks:
       - movie_net
 
+  neo4j:
+    image: neo4j:5
+    container_name: moviereview_neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: neo4j/mypassword
+    volumes:
+      - neo4j_volume:/data
+    networks:
+      - movie_net
+
 networks:
   movie_net:
 
 volumes:
   pg_volume:
   mongo_volume:
+  neo4j_volume:

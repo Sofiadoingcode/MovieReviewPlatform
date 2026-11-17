@@ -1,6 +1,5 @@
 package com.example.moviereviewplatform.service;
 
-import com.example.moviereviewplatform.repository.MovieSearchRepository.MovieSummary;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,7 +28,7 @@ public class MovieRatingService {
     }
 
     // Look up the selected movie's IMDb rating through OMDb.
-    public ImdbRating getImdbRating(MovieSummary movie) {
+    public ImdbRating getImdbRating(String title, Integer releaseYear) {
         if (apiKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "OMDb API key is not configured");
         }
@@ -41,11 +40,11 @@ public class MovieRatingService {
                     .uri(builder -> {
                         builder.path("/").queryParam("apikey", "{key}")
                                 .queryParam("t", "{title}").queryParam("type", "movie");
-                        if (movie.releaseYear() != null) {
+                        if (releaseYear != null) {
                             builder.queryParam("y", "{year}");
-                            return builder.build(apiKey, movie.title(), movie.releaseYear());
+                            return builder.build(apiKey, title, releaseYear);
                         }
-                        return builder.build(apiKey, movie.title());
+                        return builder.build(apiKey, title);
                     })
                     .retrieve()
                     .body(OmdbResponse.class);
