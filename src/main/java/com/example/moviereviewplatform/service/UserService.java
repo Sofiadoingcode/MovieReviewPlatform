@@ -5,15 +5,15 @@ import com.example.moviereviewplatform.database.DatabaseType;
 import com.example.moviereviewplatform.database.UserAccount;
 import com.example.moviereviewplatform.dto.UpdateUserRequest;
 import com.example.moviereviewplatform.dto.UserResponse;
-import com.example.moviereviewplatform.exception.ForbiddenException;
-import com.example.moviereviewplatform.exception.NotFoundException;
 import com.example.moviereviewplatform.exception.UsernameTakenException;
 import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserService {
@@ -32,16 +32,16 @@ public class UserService {
     }
 
     public void requireSelf(DatabaseType db, int userId, String callerUsername) {
-        databases.get(db).findUser(userId).orElseThrow(() -> new NotFoundException("User not found"));
+        databases.get(db).findUser(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         if (currentUser(db, callerUsername).id() != userId) {
-            throw new ForbiddenException("You can only access your own account");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only access your own account");
         }
     }
 
     public UserResponse get(DatabaseType db, int userId) {
         return databases.get(db).findUser(userId)
                 .map(UserAccount::toResponse)
-                .orElseThrow(() -> new NotFoundException("User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
     }
 
     public UserResponse update(DatabaseType db, int userId, String callerUsername, UpdateUserRequest request) {

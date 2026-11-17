@@ -4,15 +4,17 @@ import com.example.moviereviewplatform.database.DataAccess;
 import com.example.moviereviewplatform.database.DatabaseType;
 import com.example.moviereviewplatform.database.UserAccount;
 import com.example.moviereviewplatform.dto.CreateReviewRequest;
-import com.example.moviereviewplatform.dto.MovieReview;
+import com.example.moviereviewplatform.database.DataAccess.MovieReview;
 import com.example.moviereviewplatform.dto.PageResponse;
 import com.example.moviereviewplatform.dto.ReviewResponse;
-import com.example.moviereviewplatform.exception.NotFoundException;
+import com.example.moviereviewplatform.exception.MovieNotFoundException;
 import com.example.moviereviewplatform.exception.ReviewAlreadyExistsException;
 import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ReviewService {
@@ -32,7 +34,7 @@ public class ReviewService {
 
     public ReviewResponse get(DatabaseType db, int movieId, int reviewId) {
         return databases.get(db).findReview(movieId, reviewId)
-                .orElseThrow(() -> new NotFoundException("Review not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Review not found"));
     }
 
     public ReviewResponse create(DatabaseType db, String username, int movieId, CreateReviewRequest request) {
@@ -51,7 +53,7 @@ public class ReviewService {
 
     private void requireMovie(DatabaseType db, int movieId) {
         if (!databases.get(db).movieExists(movieId)) {
-            throw new NotFoundException("Movie not found");
+            throw new MovieNotFoundException(movieId);
         }
     }
 }

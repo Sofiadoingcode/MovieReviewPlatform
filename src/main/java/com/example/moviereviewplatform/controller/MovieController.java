@@ -1,9 +1,9 @@
 package com.example.moviereviewplatform.controller;
 
+import com.example.moviereviewplatform.database.DataAccess.MovieDetails;
+import com.example.moviereviewplatform.database.DataAccess.MovieSummary;
 import com.example.moviereviewplatform.database.DatabaseType;
 import com.example.moviereviewplatform.dto.CreateMovieRequest;
-import com.example.moviereviewplatform.dto.MovieDetails;
-import com.example.moviereviewplatform.dto.MovieSummary;
 import com.example.moviereviewplatform.dto.PageResponse;
 import com.example.moviereviewplatform.service.MovieRatingService.ImdbRating;
 import com.example.moviereviewplatform.service.MovieService;

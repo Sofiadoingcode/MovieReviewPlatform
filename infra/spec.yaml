@@ -128,7 +128,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/UserSubscriptionResponse"
+                  $ref: "#/components/schemas/UserSubscriptionDto"
     post:
       tags:
       - user-subscription-controller
@@ -161,7 +161,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/UserSubscriptionResponse"
+                $ref: "#/components/schemas/UserSubscriptionDto"
   /api/{db}/movies:
     get:
       tags:
@@ -418,7 +418,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/UserSubscriptionResponse"
+                $ref: "#/components/schemas/UserSubscriptionDto"
   /api/{db}/subscription-plans:
     get:
       tags:
@@ -442,7 +442,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/SubscriptionPlanResponse"
+                  $ref: "#/components/schemas/SubscriptionPlanDto"
   /api/{db}/movies/{movieId}:
     get:
       tags:
@@ -713,7 +713,7 @@ components:
           format: date-time
       required:
       - planId
-    SubscriptionPlanResponse:
+    SubscriptionPlanDto:
       type: object
       properties:
         id:
@@ -732,7 +732,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-    UserSubscriptionResponse:
+    UserSubscriptionDto:
       type: object
       properties:
         id:
@@ -741,8 +741,9 @@ components:
         userId:
           type: integer
           format: int32
-        plan:
-          $ref: "#/components/schemas/SubscriptionPlanResponse"
+        planId:
+          type: integer
+          format: int32
         startedAt:
           type: string
           format: date-time
@@ -758,6 +759,8 @@ components:
         createdAt:
           type: string
           format: date-time
+        plan:
+          $ref: "#/components/schemas/SubscriptionPlanDto"
     CreateMovieRequest:
       type: object
       properties:
@@ -785,7 +788,7 @@ components:
           minimum: 1
       required:
       - title
-    GenreSummary:
+    Genre:
       type: object
       properties:
         id:
@@ -824,7 +827,7 @@ components:
         genres:
           type: array
           items:
-            $ref: "#/components/schemas/GenreSummary"
+            $ref: "#/components/schemas/Genre"
     Person:
       type: object
       properties:

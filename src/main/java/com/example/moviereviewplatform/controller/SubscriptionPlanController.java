@@ -1,8 +1,8 @@
 package com.example.moviereviewplatform.controller;
 
 import com.example.moviereviewplatform.database.DatabaseType;
-import com.example.moviereviewplatform.dto.SubscriptionPlanResponse;
-import com.example.moviereviewplatform.service.SubscriptionService;
+import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
+import com.example.moviereviewplatform.service.SubscriptionPlanService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,14 +13,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(DatabaseType.API_BASE + "/subscription-plans")
 public class SubscriptionPlanController {
 
-    private final SubscriptionService subscriptionService;
+    private final SubscriptionPlanService subscriptionPlanService;
 
-    public SubscriptionPlanController(SubscriptionService subscriptionService) {
-        this.subscriptionService = subscriptionService;
+    public SubscriptionPlanController(SubscriptionPlanService subscriptionPlanService) {
+        this.subscriptionPlanService = subscriptionPlanService;
     }
 
     @GetMapping
-    public List<SubscriptionPlanResponse> list(@PathVariable DatabaseType db) {
-        return subscriptionService.plans(db);
+    public List<SubscriptionPlanDto> list(@PathVariable DatabaseType db) {
+        return subscriptionPlanService.getAllSubscriptionPlans(db);
     }
 }

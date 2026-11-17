@@ -1,18 +1,19 @@
 package com.example.moviereviewplatform.service;
 
 import com.example.moviereviewplatform.database.DataAccess;
+import com.example.moviereviewplatform.database.DataAccess.MovieDetails;
+import com.example.moviereviewplatform.database.DataAccess.MovieSummary;
+import com.example.moviereviewplatform.database.DataAccess.Person;
 import com.example.moviereviewplatform.database.DatabaseType;
-import com.example.moviereviewplatform.database.PersonRole;
 import com.example.moviereviewplatform.dto.CreateMovieRequest;
-import com.example.moviereviewplatform.dto.MovieDetails;
-import com.example.moviereviewplatform.dto.MovieSummary;
 import com.example.moviereviewplatform.dto.PageResponse;
-import com.example.moviereviewplatform.dto.Person;
-import com.example.moviereviewplatform.exception.NotFoundException;
+import com.example.moviereviewplatform.exception.MovieNotFoundException;
 import com.example.moviereviewplatform.service.MovieRatingService.ImdbRating;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class MovieService {
@@ -30,7 +31,7 @@ public class MovieService {
     }
 
     public MovieDetails get(DatabaseType db, int movieId) {
-        return databases.get(db).findMovie(movieId).orElseThrow(() -> new NotFoundException("Movie not found"));
+        return databases.get(db).findMovie(movieId).orElseThrow(() -> new MovieNotFoundException(movieId));
     }
 
     public MovieDetails create(DatabaseType db, CreateMovieRequest request) {
@@ -39,7 +40,7 @@ public class MovieService {
 
     public void delete(DatabaseType db, int movieId) {
         if (!databases.get(db).deleteMovie(movieId)) {
-            throw new NotFoundException("Movie not found");
+            throw new MovieNotFoundException(movieId);
         }
     }
 
@@ -48,17 +49,23 @@ public class MovieService {
         return ratingService.getImdbRating(movie.title(), movie.releaseYear());
     }
 
-    public Person getPerson(DatabaseType db, PersonRole role, int personId) {
-        return databases.get(db).findPerson(role, personId)
-                .orElseThrow(() -> new NotFoundException(notFound(role)));
+    public Person getActor(DatabaseType db, int actorId) {
+        return databases.get(db).findActor(actorId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Actor not found"));
     }
 
-    public List<MovieSummary> moviesOfPerson(DatabaseType db, PersonRole role, int personId) {
-        getPerson(db, role, personId);
-        return databases.get(db).findMoviesOfPerson(role, personId);
+    public List<MovieSummary> getActorMovies(DatabaseType db, int actorId) {
+        getActor(db, actorId);
+        return databases.get(db).findActorMovies(actorId);
     }
 
-    private static String notFound(PersonRole role) {
-        return role == PersonRole.ACTOR ? "Actor not found" : "Creator not found";
+    public Person getCreator(DatabaseType db, int creatorId) {
+        return databases.get(db).findCreator(creatorId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Creator not found"));
+    }
+
+    public List<MovieSummary> getCreatorMovies(DatabaseType db, int creatorId) {
+        getCreator(db, creatorId);
+        return databases.get(db).findCreatorMovies(creatorId);
     }
 }

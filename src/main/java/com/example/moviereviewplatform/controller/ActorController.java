@@ -1,9 +1,8 @@
 package com.example.moviereviewplatform.controller;
 
+import com.example.moviereviewplatform.database.DataAccess.MovieSummary;
+import com.example.moviereviewplatform.database.DataAccess.Person;
 import com.example.moviereviewplatform.database.DatabaseType;
-import com.example.moviereviewplatform.database.PersonRole;
-import com.example.moviereviewplatform.dto.MovieSummary;
-import com.example.moviereviewplatform.dto.Person;
 import com.example.moviereviewplatform.service.MovieService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,11 +22,11 @@ public class ActorController {
 
     @GetMapping("/{actorId}")
     public Person get(@PathVariable DatabaseType db, @PathVariable int actorId) {
-        return movieService.getPerson(db, PersonRole.ACTOR, actorId);
+        return movieService.getActor(db, actorId);
     }
 
     @GetMapping("/{actorId}/movies")
     public List<MovieSummary> movies(@PathVariable DatabaseType db, @PathVariable int actorId) {
-        return movieService.moviesOfPerson(db, PersonRole.ACTOR, actorId);
+        return movieService.getActorMovies(db, actorId);
     }
 }

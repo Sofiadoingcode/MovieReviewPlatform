@@ -2,9 +2,9 @@ package com.example.moviereviewplatform.controller;
 
 import com.example.moviereviewplatform.database.DatabaseType;
 import com.example.moviereviewplatform.dto.CreateSubscriptionRequest;
-import com.example.moviereviewplatform.dto.UserSubscriptionResponse;
+import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
-import com.example.moviereviewplatform.service.SubscriptionService;
+import com.example.moviereviewplatform.service.UserSubscriptionService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -24,32 +24,32 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping(DatabaseType.API_BASE + "/users/{userId}/subscriptions")
 public class UserSubscriptionController {
 
-    private final SubscriptionService subscriptionService;
+    private final UserSubscriptionService userSubscriptionService;
 
-    public UserSubscriptionController(SubscriptionService subscriptionService) {
-        this.subscriptionService = subscriptionService;
+    public UserSubscriptionController(UserSubscriptionService userSubscriptionService) {
+        this.userSubscriptionService = userSubscriptionService;
     }
 
     @GetMapping
-    public List<UserSubscriptionResponse> list(@PathVariable DatabaseType db, @PathVariable int userId,
+    public List<UserSubscriptionDto> list(@PathVariable DatabaseType db, @PathVariable int userId,
                                                @AuthenticationPrincipal Jwt jwt,
                                                @RequestParam(required = false) SubscriptionStatus status) {
-        return subscriptionService.list(db, userId, jwt.getSubject(), status);
+        return userSubscriptionService.getUserSubscriptions(db, userId, jwt.getSubject(), status);
     }
 
     @GetMapping("/{subscriptionId}")
-    public UserSubscriptionResponse get(@PathVariable DatabaseType db, @PathVariable int userId,
+    public UserSubscriptionDto get(@PathVariable DatabaseType db, @PathVariable int userId,
                                         @PathVariable int subscriptionId, @AuthenticationPrincipal Jwt jwt) {
-        return subscriptionService.get(db, userId, subscriptionId, jwt.getSubject());
+        return userSubscriptionService.getUserSubscription(db, userId, subscriptionId, jwt.getSubject());
     }
 
     @PostMapping
-    public ResponseEntity<UserSubscriptionResponse> create(@PathVariable DatabaseType db, @PathVariable int userId,
+    public ResponseEntity<UserSubscriptionDto> create(@PathVariable DatabaseType db, @PathVariable int userId,
                                                            @AuthenticationPrincipal Jwt jwt,
                                                            @Valid @RequestBody CreateSubscriptionRequest request) {
-        UserSubscriptionResponse subscription = subscriptionService.subscribe(db, userId, jwt.getSubject(), request);
+        UserSubscriptionDto subscription = userSubscriptionService.createUserSubscription(db, userId, jwt.getSubject(), request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
-                .path("/{id}").buildAndExpand(subscription.id()).toUri();
+                .path("/{id}").buildAndExpand(subscription.getId()).toUri();
         return ResponseEntity.created(location).body(subscription);
     }
 }
