@@ -5,6 +5,7 @@ import com.example.moviereviewplatform.dto.PageResponse;
 import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
+import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -315,6 +316,46 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
                         """, params("userId", userId, "id", subscriptionId))
                 .stream().findFirst()
                 .map(Neo4jDataAccess::toSubscription));
+    }
+
+    @Override
+    public Optional<Integer> findWatchlistOwnerId(int watchlistId) {
+        return read(tx -> tx.run("MATCH (u:user)-[:has_a]->(:watchlist {id: $id}) RETURN u.id AS userId",
+                        params("id", watchlistId))
+                .stream().findFirst()
+                .map(r -> integer(r.get("userId"))));
+    }
+
+    @Override
+    public boolean watchlistContains(int watchlistId, int movieId) {
+        return exists("""
+                MATCH (:watchlist {id: $watchlistId})-[c:contains_a]->(:movie {id: $movieId})
+                RETURN count(c) > 0 AS found
+                """, params("watchlistId", watchlistId, "movieId", movieId));
+    }
+
+    @Override
+    public WatchlistMovieResponse addMovieToWatchlist(int watchlistId, int movieId) {
+        // MERGE never creates a second relationship, even if two requests race
+        return write(tx -> {
+            Record r = tx.run("""
+                    MATCH (w:watchlist {id: $watchlistId}), (m:movie {id: $movieId})
+                    MERGE (w)-[c:contains_a {watchlistId: $watchlistId, movieId: $movieId}]->(m)
+                    ON CREATE SET c.addedAt = $now
+                    RETURN c.addedAt AS addedAt
+                    """, params("watchlistId", watchlistId, "movieId", movieId,
+                    "now", LocalDateTime.now())).single();
+            return new WatchlistMovieResponse(watchlistId, movieId, time(r.get("addedAt")));
+        });
+    }
+
+    @Override
+    public boolean removeMovieFromWatchlist(int watchlistId, int movieId) {
+        return write(tx -> tx.run("""
+                MATCH (:watchlist {id: $watchlistId})-[c:contains_a]->(:movie {id: $movieId})
+                DELETE c
+                """, params("watchlistId", watchlistId, "movieId", movieId))
+                .consume().counters().relationshipsDeleted() > 0);
     }
 
     private static int nextId(TransactionContext tx, String name) {

@@ -5,6 +5,7 @@ import com.example.moviereviewplatform.dto.PageResponse;
 import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
+import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
@@ -64,6 +65,14 @@ public interface DataAccess {
     List<UserSubscriptionDto> findSubscriptions(int userId, SubscriptionStatus status);
 
     Optional<UserSubscriptionDto> findSubscription(int userId, int subscriptionId);
+
+    Optional<Integer> findWatchlistOwnerId(int watchlistId);
+
+    boolean watchlistContains(int watchlistId, int movieId);
+
+    WatchlistMovieResponse addMovieToWatchlist(int watchlistId, int movieId);
+
+    boolean removeMovieFromWatchlist(int watchlistId, int movieId);
 
     static Map<DatabaseType, DataAccess> byType(List<DataAccess> all) {
         Map<DatabaseType, DataAccess> map = new EnumMap<>(DatabaseType.class);
