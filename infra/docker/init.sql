@@ -201,3 +201,18 @@ CREATE INDEX idx_user_subscriptions_user_id
 
 CREATE INDEX idx_user_subscriptions_plan_id
     ON user_subscriptions(plan_id);
+
+CREATE INDEX idx_user_subscriptions_active_expiry
+    ON user_subscriptions(expires_at)
+    WHERE status = 'ACTIVE';
+
+-- Scheduled event: expire ACTIVE subscriptions nightly at 02:00
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+
+SELECT cron.schedule(
+    'expire-subscriptions',
+    '0 2 * * *',
+    $$UPDATE user_subscriptions
+      SET status = 'EXPIRED'
+      WHERE status = 'ACTIVE' AND expires_at <= CURRENT_TIMESTAMP$$
+);

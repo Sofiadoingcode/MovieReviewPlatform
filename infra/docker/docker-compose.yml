@@ -1,8 +1,19 @@
 services:
   postgres:
-    image: postgres:18
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM postgres:18
+        RUN apt-get update \
+            && apt-get install -y --no-install-recommends postgresql-18-cron \
+            && rm -rf /var/lib/apt/lists/*
+    image: moviereview_postgres_cron:18
     container_name: moviereview_db
     restart: unless-stopped
+    command: >
+      postgres
+      -c shared_preload_libraries=pg_cron
+      -c cron.database_name=moviereview
     ports:
       - "5432:5432"
     environment:
