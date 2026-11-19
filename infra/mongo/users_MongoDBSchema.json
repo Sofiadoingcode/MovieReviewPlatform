@@ -20,6 +20,63 @@
       },
       "updatedAt": {
         "bsonType": "date"
+      },
+      "watchlists": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "properties": {
+            "id": {
+              "bsonType": "int"
+            },
+            "name": {
+              "bsonType": "string"
+            },
+            "createdAt": {
+              "bsonType": "date"
+            },
+            "updatedAt": {
+              "bsonType": "date"
+            },
+            "movies": {
+              "bsonType": "array",
+              "items": {
+                "bsonType": "object",
+                "properties": {
+                  "movieId": {
+                    "bsonType": "int"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "userSubscriptions": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "properties": {
+            "id": {
+              "bsonType": "int"
+            },
+            "planId": {
+              "bsonType": "int"
+            },
+            "startedAt": {
+              "bsonType": "date"
+            },
+            "expiresAt": {
+              "bsonType": "date"
+            },
+            "status": {
+              "bsonType": "string"
+            },
+            "createdAt": {
+              "bsonType": "date"
+            }
+          }
+        }
       }
     }
   }

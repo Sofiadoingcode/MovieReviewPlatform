@@ -47,6 +47,98 @@
       },
       "updatedAt": {
         "bsonType": "date"
+      },
+      "reviews": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "properties": {
+            "userId": {
+              "bsonType": "int"
+            },
+            "rating": {
+              "bsonType": "int"
+            },
+            "text": {
+              "bsonType": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "bsonType": "date"
+            },
+            "updatedAt": {
+              "bsonType": "date"
+            }
+          }
+        }
+      },
+      "movieCreators": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "properties": {
+            "creatorId": {
+              "bsonType": "int"
+            },
+            "name": {
+              "bsonType": "string"
+            },
+            "imageUrl": {
+              "bsonType": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "bsonType": "date"
+            },
+            "updatedAt": {
+              "bsonType": "date"
+            }
+          }
+        }
+      },
+      "movieActors": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "properties": {
+            "actorId": {
+              "bsonType": "int"
+            },
+            "name": {
+              "bsonType": "string"
+            },
+            "imageUrl": {
+              "bsonType": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "bsonType": "date"
+            },
+            "updatedAt": {
+              "bsonType": "date"
+            }
+          }
+        }
+      },
+      "movieGenres": {
+        "bsonType": "array",
+        "items": {
+          "bsonType": "object",
+          "properties": {
+            "genreId": {
+              "bsonType": "int"
+            },
+            "name": {
+              "bsonType": "string"
+            }
+          }
+        }
       }
     }
   }
