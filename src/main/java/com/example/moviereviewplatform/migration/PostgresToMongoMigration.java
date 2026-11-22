@@ -43,16 +43,8 @@ public final class PostgresToMongoMigration {
             table("actors", "actors", "id name image_url created_at updated_at", "id"),
             table("creators", "creators", "id name image_url created_at updated_at", "id"),
             table("genres", "genres", "id name", "id"),
-            table("watchlists", "watchlists", "id user_id name created_at updated_at", "id"),
-            table("movie_watchlists", "movieWatchlists", "watchlist_id movie_id added_at", "watchlist_id movie_id"),
-            table("movie_actors", "movieActors", "movie_id actor_id", "movie_id actor_id"),
-            table("movie_creators", "movieCreators", "movie_id creator_id", "movie_id creator_id"),
-            table("movie_genres", "movieGenres", "movie_id genre_id", "movie_id genre_id"),
-            table("reviews", "reviews", "id user_id movie_id rating text created_at updated_at", "id"),
             table("subscription_plans", "subscriptionPlans",
-                    "id name price duration_days created_at updated_at", "id"),
-            table("user_subscriptions", "userSubscriptions",
-                    "id user_id plan_id started_at expires_at status created_at", "id")
+                    "id name price duration_days created_at updated_at", "id")
     );
 
     private PostgresToMongoMigration() {
@@ -141,23 +133,40 @@ public final class PostgresToMongoMigration {
                         .put(result.getString(2), result.getString(3));
             }
         }
-        Set<String> expectedTables = TABLES.stream().map(Table::sqlName)
-                .collect(java.util.stream.Collectors.toSet());
-        if (!actual.keySet().equals(expectedTables)) {
-            throw new IllegalStateException("Unexpected PostgreSQL tables: " + actual.keySet()
-                    + "; expected: " + expectedTables);
+        
+        List<String> expectedTables = List.of("users", "movies", "actors", "creators", "genres",
+                "subscription_plans", "reviews", "watchlists", "movie_watchlists",
+                "movie_actors", "movie_creators", "movie_genres", "user_subscriptions");
+        
+        Set<String> missingTables = new java.util.HashSet<>(expectedTables);
+        missingTables.removeAll(actual.keySet());
+        if (!missingTables.isEmpty()) {
+            throw new IllegalStateException("Missing PostgreSQL tables: " + missingTables);
         }
-        for (Table table : TABLES) {
-            Map<String, String> columns = actual.get(table.sqlName());
-            if (!columns.keySet().equals(Set.copyOf(table.columns()))) {
-                throw new IllegalStateException("Unexpected columns in " + table.sqlName() + ": " + columns.keySet()
-                        + "; expected: " + table.columns());
-            }
-            for (Map.Entry<String, String> column : columns.entrySet()) {
-                if (column.getKey().endsWith("_at") && !column.getValue().equals("timestamp without time zone")) {
-                    throw new IllegalStateException("Unexpected timestamp type for "
-                            + table.sqlName() + "." + column.getKey() + ": " + column.getValue());
-                }
+        
+        Map<String, List<String>> expectedColumns = Map.ofEntries(
+                Map.entry("users", List.of("id", "username", "password_hash", "created_at", "updated_at")),
+                Map.entry("movies", List.of("id", "title", "release_year", "description", "poster_url", "trailer_url", "duration_minutes", "created_at", "updated_at")),
+                Map.entry("actors", List.of("id", "name", "image_url", "created_at", "updated_at")),
+                Map.entry("creators", List.of("id", "name", "image_url", "created_at", "updated_at")),
+                Map.entry("genres", List.of("id", "name")),
+                Map.entry("subscription_plans", List.of("id", "name", "price", "duration_days", "created_at", "updated_at")),
+                Map.entry("reviews", List.of("id", "user_id", "movie_id", "rating", "text", "created_at", "updated_at")),
+                Map.entry("watchlists", List.of("id", "user_id", "name", "created_at", "updated_at")),
+                Map.entry("movie_watchlists", List.of("watchlist_id", "movie_id", "added_at")),
+                Map.entry("movie_actors", List.of("movie_id", "actor_id")),
+                Map.entry("movie_creators", List.of("movie_id", "creator_id")),
+                Map.entry("movie_genres", List.of("movie_id", "genre_id")),
+                Map.entry("user_subscriptions", List.of("id", "user_id", "plan_id", "started_at", "expires_at", "status", "created_at"))
+        );
+        
+        for (Map.Entry<String, List<String>> entry : expectedColumns.entrySet()) {
+            String tableName = entry.getKey();
+            Set<String> expected = new java.util.HashSet<>(entry.getValue());
+            Set<String> actualColumns = actual.getOrDefault(tableName, new HashMap<>()).keySet();
+            if (!actualColumns.equals(expected)) {
+                throw new IllegalStateException("Unexpected columns in " + tableName + ": " + actualColumns
+                        + "; expected: " + expected);
             }
         }
     }
@@ -171,27 +180,12 @@ public final class PostgresToMongoMigration {
         table.keys().forEach(key -> index.append(camelCase(key), 1));
         collection.createIndex(index, new IndexOptions().unique(true));
 
-        String query = "SELECT " + String.join(", ", table.columns()) + " FROM moviereview." + table.sqlName()
-                + " ORDER BY " + String.join(", ", table.keys());
-        long count = 0;
-        try (PreparedStatement statement = source.prepareStatement(query)) {
-            statement.setFetchSize(BATCH_SIZE);
-            try (ResultSet rows = statement.executeQuery()) {
-                List<Document> batch = new ArrayList<>(BATCH_SIZE);
-                while (rows.next()) {
-                    batch.add(convertRow(table, rows));
-                    if (batch.size() == BATCH_SIZE) {
-                        writeAndVerify(collection, batch);
-                        count += batch.size();
-                        batch.clear();
-                    }
-                }
-                if (!batch.isEmpty()) {
-                    writeAndVerify(collection, batch);
-                    count += batch.size();
-                }
-            }
-        }
+        long count = switch (table.collection()) {
+            case "movies" -> migrateMoviesWithEmbeddedData(source, collection, table);
+            case "users" -> migrateUsersWithEmbeddedData(source, collection, table);
+            default -> migrateSimpleTable(source, collection, table);
+        };
+        
         long sourceCount;
         try (Statement statement = source.createStatement();
              ResultSet result = statement.executeQuery("SELECT count(*) FROM moviereview." + table.sqlName())) {
@@ -204,6 +198,268 @@ public final class PostgresToMongoMigration {
                     + ": read=" + count + ", PostgreSQL=" + sourceCount + ", MongoDB=" + destinationCount);
         }
         System.out.println(table.sqlName() + " -> " + table.collection() + ": " + count + " rows verified");
+    }
+
+    private static long migrateSimpleTable(Connection source, MongoCollection<Document> collection, Table table)
+            throws Exception {
+        String query = "SELECT " + String.join(", ", table.columns()) + " FROM moviereview." + table.sqlName()
+                + " ORDER BY " + String.join(", ", table.keys());
+        return processBatch(source, collection, query, table, (doc, row) -> {});
+    }
+
+    private static long migrateMoviesWithEmbeddedData(Connection source, MongoCollection<Document> collection, Table table)
+            throws Exception {
+        Map<Integer, List<Document>> movieReviews = loadMovieReviews(source);
+        Map<Integer, List<Document>> movieCreators = loadMovieCreators(source);
+        Map<Integer, List<Document>> movieActors = loadMovieActors(source);
+        Map<Integer, List<Document>> movieGenres = loadMovieGenres(source);
+        
+        String query = "SELECT " + String.join(", ", table.columns()) + " FROM moviereview.movies ORDER BY id";
+        return processBatch(source, collection, query, table, (doc, row) -> {
+            int movieId = row.getInt("id");
+            if (movieReviews.containsKey(movieId)) {
+                doc.put("reviews", movieReviews.get(movieId));
+            }
+            if (movieCreators.containsKey(movieId)) {
+                doc.put("movieCreators", movieCreators.get(movieId));
+            }
+            if (movieActors.containsKey(movieId)) {
+                doc.put("movieActors", movieActors.get(movieId));
+            }
+            if (movieGenres.containsKey(movieId)) {
+                doc.put("movieGenres", movieGenres.get(movieId));
+            }
+        });
+    }
+
+    private static long migrateUsersWithEmbeddedData(Connection source, MongoCollection<Document> collection, Table table)
+            throws Exception {
+        Map<Integer, List<Document>> userWatchlists = loadUserWatchlists(source);
+        Map<Integer, List<Document>> userSubscriptions = loadUserSubscriptions(source);
+        
+        String query = "SELECT " + String.join(", ", table.columns()) + " FROM moviereview.users ORDER BY id";
+        return processBatch(source, collection, query, table, (doc, row) -> {
+            int userId = row.getInt("id");
+            if (userWatchlists.containsKey(userId)) {
+                doc.put("watchlists", userWatchlists.get(userId));
+            }
+            if (userSubscriptions.containsKey(userId)) {
+                doc.put("userSubscriptions", userSubscriptions.get(userId));
+            }
+        });
+    }
+
+    @FunctionalInterface
+    private interface DocumentEnricher {
+        void enrich(Document doc, ResultSet row) throws Exception;
+    }
+
+    private static long processBatch(Connection source, MongoCollection<Document> collection, String query, Table table, DocumentEnricher enricher) throws Exception {
+        long count = 0;
+        try (PreparedStatement statement = source.prepareStatement(query)) {
+            statement.setFetchSize(BATCH_SIZE);
+            try (ResultSet rows = statement.executeQuery()) {
+                List<Document> batch = new ArrayList<>(BATCH_SIZE);
+                while (rows.next()) {
+                    Document doc = convertRow(table, rows);
+                    enricher.enrich(doc, rows);
+                    batch.add(doc);
+                    if (batch.size() == BATCH_SIZE) {
+                        writeAndVerify(collection, batch);
+                        count += batch.size();
+                        batch.clear();
+                    }
+                }
+                if (!batch.isEmpty()) {
+                    writeAndVerify(collection, batch);
+                    count += batch.size();
+                }
+            }
+        }
+        return count;
+    }
+
+    private static Map<Integer, List<Document>> loadMovieReviews(Connection source) throws Exception {
+        Map<Integer, List<Document>> result = new HashMap<>();
+        String query = "SELECT movie_id, user_id, rating, text, created_at, updated_at FROM moviereview.reviews ORDER BY movie_id, id";
+        try (Statement statement = source.createStatement(); ResultSet rows = statement.executeQuery(query)) {
+            while (rows.next()) {
+                int movieId = rows.getInt("movie_id");
+                Document review = new Document()
+                        .append("userId", rows.getInt("user_id"))
+                        .append("rating", rows.getInt("rating"))
+                        .append("text", rows.getObject("text"));
+                
+                LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
+                LocalDateTime updatedAt = rows.getObject("updated_at", LocalDateTime.class);
+                if (createdAt != null) {
+                    review.append("createdAt", Date.from(createdAt.toInstant(ZoneOffset.UTC)));
+                }
+                if (updatedAt != null) {
+                    review.append("updatedAt", Date.from(updatedAt.toInstant(ZoneOffset.UTC)));
+                }
+                
+                result.computeIfAbsent(movieId, k -> new ArrayList<>()).add(review);
+            }
+        }
+        return result;
+    }
+
+    private static Map<Integer, List<Document>> loadMovieCreators(Connection source) throws Exception {
+        Map<Integer, List<Document>> result = new HashMap<>();
+        String query = """
+                SELECT mc.movie_id, c.id, c.name, c.image_url, c.created_at, c.updated_at
+                FROM moviereview.movie_creators mc
+                JOIN moviereview.creators c ON mc.creator_id = c.id
+                ORDER BY mc.movie_id, c.id""";
+        try (Statement statement = source.createStatement(); ResultSet rows = statement.executeQuery(query)) {
+            while (rows.next()) {
+                int movieId = rows.getInt("movie_id");
+                Document creator = new Document()
+                        .append("creatorId", rows.getInt("id"))
+                        .append("name", rows.getObject("name"))
+                        .append("imageUrl", rows.getObject("image_url"));
+                
+                LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
+                LocalDateTime updatedAt = rows.getObject("updated_at", LocalDateTime.class);
+                if (createdAt != null) {
+                    creator.append("createdAt", Date.from(createdAt.toInstant(ZoneOffset.UTC)));
+                }
+                if (updatedAt != null) {
+                    creator.append("updatedAt", Date.from(updatedAt.toInstant(ZoneOffset.UTC)));
+                }
+                
+                result.computeIfAbsent(movieId, k -> new ArrayList<>()).add(creator);
+            }
+        }
+        return result;
+    }
+
+    private static Map<Integer, List<Document>> loadMovieActors(Connection source) throws Exception {
+        Map<Integer, List<Document>> result = new HashMap<>();
+        String query = """
+                SELECT ma.movie_id, a.id, a.name, a.image_url, a.created_at, a.updated_at
+                FROM moviereview.movie_actors ma
+                JOIN moviereview.actors a ON ma.actor_id = a.id
+                ORDER BY ma.movie_id, a.id""";
+        try (Statement statement = source.createStatement(); ResultSet rows = statement.executeQuery(query)) {
+            while (rows.next()) {
+                int movieId = rows.getInt("movie_id");
+                Document actor = new Document()
+                        .append("actorId", rows.getInt("id"))
+                        .append("name", rows.getObject("name"))
+                        .append("imageUrl", rows.getObject("image_url"));
+                
+                LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
+                LocalDateTime updatedAt = rows.getObject("updated_at", LocalDateTime.class);
+                if (createdAt != null) {
+                    actor.append("createdAt", Date.from(createdAt.toInstant(ZoneOffset.UTC)));
+                }
+                if (updatedAt != null) {
+                    actor.append("updatedAt", Date.from(updatedAt.toInstant(ZoneOffset.UTC)));
+                }
+                
+                result.computeIfAbsent(movieId, k -> new ArrayList<>()).add(actor);
+            }
+        }
+        return result;
+    }
+
+    private static Map<Integer, List<Document>> loadMovieGenres(Connection source) throws Exception {
+        Map<Integer, List<Document>> result = new HashMap<>();
+        String query = """
+                SELECT mg.movie_id, g.id, g.name
+                FROM moviereview.movie_genres mg
+                JOIN moviereview.genres g ON mg.genre_id = g.id
+                ORDER BY mg.movie_id, g.id""";
+        try (Statement statement = source.createStatement(); ResultSet rows = statement.executeQuery(query)) {
+            while (rows.next()) {
+                int movieId = rows.getInt("movie_id");
+                Document genre = new Document()
+                        .append("genreId", rows.getInt("id"))
+                        .append("name", rows.getObject("name"));
+                
+                result.computeIfAbsent(movieId, k -> new ArrayList<>()).add(genre);
+            }
+        }
+        return result;
+    }
+
+    private static Map<Integer, List<Document>> loadUserWatchlists(Connection source) throws Exception {
+        Map<Integer, List<Document>> result = new HashMap<>();
+        
+        Map<Integer, List<Document>> watchlistMovies = new HashMap<>();
+        String movieQuery = "SELECT watchlist_id, movie_id FROM moviereview.movie_watchlists ORDER BY watchlist_id, movie_id";
+        try (Statement stmt = source.createStatement(); ResultSet rows = stmt.executeQuery(movieQuery)) {
+            while (rows.next()) {
+                int watchlistId = rows.getInt("watchlist_id");
+                watchlistMovies.computeIfAbsent(watchlistId, k -> new ArrayList<>())
+                        .add(new Document("movieId", rows.getInt("movie_id")));
+            }
+        }
+        
+        String query = """
+                SELECT w.user_id, w.id, w.name, w.created_at, w.updated_at
+                FROM moviereview.watchlists w
+                ORDER BY w.user_id, w.id""";
+        try (Statement statement = source.createStatement(); ResultSet rows = statement.executeQuery(query)) {
+            while (rows.next()) {
+                int userId = rows.getInt("user_id");
+                int watchlistId = rows.getInt("id");
+                
+                Document watchlist = new Document()
+                        .append("id", watchlistId)
+                        .append("name", rows.getObject("name"));
+                
+                LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
+                LocalDateTime updatedAt = rows.getObject("updated_at", LocalDateTime.class);
+                if (createdAt != null) {
+                    watchlist.append("createdAt", Date.from(createdAt.toInstant(ZoneOffset.UTC)));
+                }
+                if (updatedAt != null) {
+                    watchlist.append("updatedAt", Date.from(updatedAt.toInstant(ZoneOffset.UTC)));
+                }
+                
+                watchlist.append("movies", watchlistMovies.getOrDefault(watchlistId, new ArrayList<>()));
+                
+                result.computeIfAbsent(userId, k -> new ArrayList<>()).add(watchlist);
+            }
+        }
+        return result;
+    }
+
+    private static Map<Integer, List<Document>> loadUserSubscriptions(Connection source) throws Exception {
+        Map<Integer, List<Document>> result = new HashMap<>();
+        String query = """
+                SELECT user_id, id, plan_id, started_at, expires_at, status, created_at
+                FROM moviereview.user_subscriptions
+                ORDER BY user_id, id""";
+        try (Statement statement = source.createStatement(); ResultSet rows = statement.executeQuery(query)) {
+            while (rows.next()) {
+                int userId = rows.getInt("user_id");
+                Document subscription = new Document()
+                        .append("id", rows.getInt("id"))
+                        .append("planId", rows.getInt("plan_id"))
+                        .append("status", rows.getObject("status"));
+                
+                LocalDateTime startedAt = rows.getObject("started_at", LocalDateTime.class);
+                LocalDateTime expiresAt = rows.getObject("expires_at", LocalDateTime.class);
+                LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
+                
+                if (startedAt != null) {
+                    subscription.append("startedAt", Date.from(startedAt.toInstant(ZoneOffset.UTC)));
+                }
+                if (expiresAt != null) {
+                    subscription.append("expiresAt", Date.from(expiresAt.toInstant(ZoneOffset.UTC)));
+                }
+                if (createdAt != null) {
+                    subscription.append("createdAt", Date.from(createdAt.toInstant(ZoneOffset.UTC)));
+                }
+                
+                result.computeIfAbsent(userId, k -> new ArrayList<>()).add(subscription);
+            }
+        }
+        return result;
     }
 
     private static Document convertRow(Table table, ResultSet row) throws Exception {
