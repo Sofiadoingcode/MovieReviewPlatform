@@ -5,6 +5,7 @@ import com.example.moviereviewplatform.dto.PageResponse;
 import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
+import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
 import com.mongodb.client.model.IndexOptions;
 import java.math.BigDecimal;
@@ -68,6 +69,8 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
             }
             mongo.getCollection("users").createIndex(new Document("username", 1), unique);
             mongo.getCollection("reviews").createIndex(new Document("userId", 1).append("movieId", 1), unique);
+            mongo.getCollection("movieWatchlists")
+                    .createIndex(new Document("watchlistId", 1).append("movieId", 1), unique);
         } catch (RuntimeException e) {
             log.warn("Could not create MongoDB indexes; /api/mongo endpoints may fail: {}", e.getMessage());
         }
@@ -318,6 +321,34 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
     public Optional<UserSubscriptionDto> findSubscription(int userId, int subscriptionId) {
         Query query = Query.query(where("id").is(subscriptionId).and("userId").is(userId));
         return toSubscriptions(mongo.find(query, Document.class, "userSubscriptions")).stream().findFirst();
+    }
+
+    @Override
+    public Optional<Integer> findWatchlistOwnerId(int watchlistId) {
+        return Optional.ofNullable(findById("watchlists", watchlistId)).map(w -> intOf(w, "userId"));
+    }
+
+    @Override
+    public boolean watchlistContains(int watchlistId, int movieId) {
+        return mongo.exists(watchlistEntry(watchlistId, movieId), "movieWatchlists");
+    }
+
+    @Override
+    public WatchlistMovieResponse addMovieToWatchlist(int watchlistId, int movieId) {
+        Document entry = new Document("watchlistId", watchlistId)
+                .append("movieId", movieId)
+                .append("addedAt", toDate(now()));
+        mongo.insert(entry, "movieWatchlists");
+        return new WatchlistMovieResponse(watchlistId, movieId, timeOf(entry, "addedAt"));
+    }
+
+    @Override
+    public boolean removeMovieFromWatchlist(int watchlistId, int movieId) {
+        return mongo.remove(watchlistEntry(watchlistId, movieId), "movieWatchlists").getDeletedCount() > 0;
+    }
+
+    private static Query watchlistEntry(int watchlistId, int movieId) {
+        return Query.query(where("watchlistId").is(watchlistId).and("movieId").is(movieId));
     }
 
     private List<UserSubscriptionDto> toSubscriptions(List<Document> subscriptions) {

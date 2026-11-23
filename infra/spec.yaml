@@ -672,8 +672,103 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/MovieSummary"
+  /api/{db}/watchlists/{watchlistId}/movies:
+    post:
+      tags:
+      - watchlist-controller
+      operationId: addMovie
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: watchlistId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddWatchlistMovieRequest"
+        required: true
+      responses:
+        "201":
+          description: Movie added to the watchlist
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WatchlistMovieResponse"
+        "403":
+          description: The watchlist belongs to another user
+        "404":
+          description: Watchlist or movie not found
+        "409":
+          description: Movie is already in this watchlist
+  /api/{db}/watchlists/{watchlistId}/movies/{movieId}:
+    delete:
+      tags:
+      - watchlist-controller
+      operationId: removeMovie
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: watchlistId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: movieId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "204":
+          description: Movie removed from the watchlist
+        "403":
+          description: The watchlist belongs to another user
+        "404":
+          description: Watchlist not found, or movie is not in this watchlist
 components:
   schemas:
+    AddWatchlistMovieRequest:
+      type: object
+      properties:
+        movieId:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - movieId
+    WatchlistMovieResponse:
+      type: object
+      properties:
+        watchlistId:
+          type: integer
+          format: int32
+        movieId:
+          type: integer
+          format: int32
+        addedAt:
+          type: string
+          format: date-time
     UpdateUserRequest:
       type: object
       properties:

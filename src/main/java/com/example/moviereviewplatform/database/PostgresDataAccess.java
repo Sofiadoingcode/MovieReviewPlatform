@@ -5,6 +5,7 @@ import com.example.moviereviewplatform.dto.PageResponse;
 import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
+import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
 import com.example.moviereviewplatform.entity.Actor;
 import com.example.moviereviewplatform.entity.Creator;
 import com.example.moviereviewplatform.entity.Movie;
@@ -13,6 +14,9 @@ import com.example.moviereviewplatform.entity.SubscriptionPlan;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
 import com.example.moviereviewplatform.entity.User;
 import com.example.moviereviewplatform.entity.UserSubscription;
+import com.example.moviereviewplatform.entity.Watchlist;
+import com.example.moviereviewplatform.entity.WatchlistMovie;
+import com.example.moviereviewplatform.entity.WatchlistMovieId;
 import com.example.moviereviewplatform.repository.MovieRepository;
 import com.example.moviereviewplatform.repository.ReviewRepository;
 import com.example.moviereviewplatform.repository.SubscriptionPlanRepository;
@@ -278,6 +282,39 @@ public class PostgresDataAccess implements DataAccess {
         return subscriptions.findById(subscriptionId)
                 .filter(s -> s.getUser().getId() == userId)
                 .map(UserSubscriptionDto::new);
+    }
+
+    @Override
+    public Optional<Integer> findWatchlistOwnerId(int watchlistId) {
+        return Optional.ofNullable(em.find(Watchlist.class, watchlistId)).map(w -> w.getUser().getId());
+    }
+
+    @Override
+    public boolean watchlistContains(int watchlistId, int movieId) {
+        return em.find(WatchlistMovie.class, new WatchlistMovieId(watchlistId, movieId)) != null;
+    }
+
+    @Override
+    @Transactional
+    public WatchlistMovieResponse addMovieToWatchlist(int watchlistId, int movieId) {
+        WatchlistMovie entry = new WatchlistMovie();
+        entry.setWatchlist(em.getReference(Watchlist.class, watchlistId));
+        entry.setMovie(em.getReference(Movie.class, movieId));
+        em.persist(entry);
+        em.flush();
+        return new WatchlistMovieResponse(watchlistId, movieId, entry.getAddedAt());
+    }
+
+    @Override
+    @Transactional
+    public boolean removeMovieFromWatchlist(int watchlistId, int movieId) {
+        return em.createQuery("""
+                        delete from WatchlistMovie e
+                        where e.id.watchlistId = :watchlistId and e.id.movieId = :movieId
+                        """)
+                .setParameter("watchlistId", watchlistId)
+                .setParameter("movieId", movieId)
+                .executeUpdate() > 0;
     }
 
     private static MovieSummary toSummary(Movie movie) {
