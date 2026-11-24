@@ -15,6 +15,10 @@
       "passwordHash": {
         "bsonType": "string"
       },
+      "role": {
+        "bsonType": "string",
+        "enum": ["USER", "ADMIN"]
+      },
       "createdAt": {
         "bsonType": "date"
       },

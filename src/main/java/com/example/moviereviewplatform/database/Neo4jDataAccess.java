@@ -6,6 +6,7 @@ import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
+import com.example.moviereviewplatform.entity.Role;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -246,10 +247,10 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
     public UserAccount createUser(String username, String passwordHash) {
         return write(tx -> toAccount(tx.run("""
                 CREATE (u:user {id: $id, username: $username, passwordHash: $passwordHash,
-                                createdAt: $now, updatedAt: $now})
+                                role: $role, createdAt: $now, updatedAt: $now})
                 RETURN u
                 """, params("id", nextId(tx, "user"), "username", username, "passwordHash", passwordHash,
-                "now", LocalDateTime.now())).single().get("u")));
+                "role", Role.USER.name(), "now", LocalDateTime.now())).single().get("u")));
     }
 
     @Override
@@ -434,6 +435,7 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
 
     private static UserAccount toAccount(MapAccessor u) {
         return new UserAccount(integer(u.get("id")), text(u.get("username")), text(u.get("passwordHash")),
+                Role.fromStored(text(u.get("role"))),
                 time(u.get("createdAt")), time(u.get("updatedAt")));
     }
 

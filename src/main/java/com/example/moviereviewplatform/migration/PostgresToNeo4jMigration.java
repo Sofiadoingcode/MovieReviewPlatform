@@ -30,8 +30,8 @@ import java.util.Set;
  * 
  *  ENV VARIABLES:
  *  DB_URL=jdbc:postgresql://localhost:5432/moviereview?currentSchema=moviereview
- *  DB_USER=postgres
- *  DB_PASSWORD=<your PostgreSQL password>
+ *  DB_USER=moviereview_readonly
+ *  DB_PASSWORD=<MIGRATION_DB_PASS from .env>
  *  NEO4J_URI=bolt://localhost:7687
  *  NEO4J_USER=neo4j
  *  NEO4J_PASSWORD=<your Neo4j password>
@@ -51,7 +51,7 @@ public final class PostgresToNeo4jMigration {
     }
 
     private static final List<NodeTable> NODES = List.of(
-            new NodeTable("users", "user", "id username password_hash created_at updated_at"),
+            new NodeTable("users", "user", "id username password_hash role created_at updated_at"),
             new NodeTable("movies", "movie",
                     "id title release_year description poster_url trailer_url duration_minutes created_at updated_at"),
             new NodeTable("actors", "actor", "id name image_url created_at updated_at"),

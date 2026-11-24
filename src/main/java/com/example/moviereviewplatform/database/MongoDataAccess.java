@@ -6,6 +6,7 @@ import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
+import com.example.moviereviewplatform.entity.Role;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
 import com.mongodb.client.model.IndexOptions;
 import java.math.BigDecimal;
@@ -253,6 +254,7 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
         Document user = new Document("id", nextId("users"))
                 .append("username", username)
                 .append("passwordHash", passwordHash)
+                .append("role", Role.USER.name())
                 .append("createdAt", now)
                 .append("updatedAt", now);
         mongo.insert(user, "users");
@@ -446,6 +448,7 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
 
     private static UserAccount toAccount(Document u) {
         return new UserAccount(intOf(u, "id"), u.getString("username"), u.getString("passwordHash"),
+                Role.fromStored(u.getString("role")),
                 timeOf(u, "createdAt"), timeOf(u, "updatedAt"));
     }
 

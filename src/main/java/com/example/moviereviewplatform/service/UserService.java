@@ -5,6 +5,7 @@ import com.example.moviereviewplatform.database.DatabaseType;
 import com.example.moviereviewplatform.database.UserAccount;
 import com.example.moviereviewplatform.dto.UpdateUserRequest;
 import com.example.moviereviewplatform.dto.UserResponse;
+import com.example.moviereviewplatform.entity.Role;
 import com.example.moviereviewplatform.exception.UsernameTakenException;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,12 @@ public class UserService {
     public UserAccount currentUser(DatabaseType db, String username) {
         return databases.get(db).findUserByUsername(username)
                 .orElseThrow(() -> new BadCredentialsException("Unknown user"));
+    }
+
+    public void requireAdmin(DatabaseType db, String username) {
+        if (currentUser(db, username).role() != Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only admins can manage movies");
+        }
     }
 
     public void requireSelf(DatabaseType db, int userId, String callerUsername) {

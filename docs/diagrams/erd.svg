@@ -1,0 +1,393 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1620" height="880" viewBox="0 0 1620 880" font-family="Helvetica, Arial, sans-serif">
+<rect width="1620" height="880" fill="#ffffff"/>
+<style>.h{font-size:14px;font-weight:700;fill:#fff}.c{font-size:12.5px;fill:#1e293b}.ty{font-size:11.5px;fill:#64748b;font-family:Menlo,Consolas,monospace}.b{font-size:9px;font-weight:700}.n{font-size:10.5px;fill:#64748b;font-style:italic}.e{stroke:#64748b;stroke-width:1.4;fill:none}</style>
+<polyline class="e" points="360,132 330,132 330,84 300,84"/>
+<path class="e" d="M348,132 L360,126 M348,132 L360,138 M348,132 L360,132"/>
+<path class="e" d="M308,78 L308,90 M312,78 L312,90"/>
+<polyline class="e" points="620,108 650,108 650,84 680,84"/>
+<path class="e" d="M632,108 L620,102 M632,108 L620,114 M632,108 L620,108"/>
+<path class="e" d="M672,78 L672,90 M668,78 L668,90"/>
+<polyline class="e" points="620,604 650,604 650,504 680,504"/>
+<path class="e" d="M632,604 L620,598 M632,604 L620,610 M632,604 L620,604"/>
+<path class="e" d="M672,498 L672,510 M668,498 L668,510"/>
+<polyline class="e" points="360,628 330,628 330,564 300,564"/>
+<path class="e" d="M348,628 L360,622 M348,628 L360,634 M348,628 L360,628"/>
+<path class="e" d="M308,558 L308,570 M312,558 L312,570"/>
+<polyline class="e" points="620,784 665,784 665,504 680,504"/>
+<path class="e" d="M632,784 L620,778 M632,784 L620,790 M632,784 L620,784"/>
+<path class="e" d="M672,498 L672,510 M668,498 L668,510"/>
+<polyline class="e" points="360,808 330,808 330,804 300,804"/>
+<path class="e" d="M348,808 L360,802 M348,808 L360,814 M348,808 L360,808"/>
+<path class="e" d="M308,798 L308,810 M312,798 L312,810"/>
+<polyline class="e" points="1000,108 970,108 970,84 940,84"/>
+<path class="e" d="M988,108 L1000,102 M988,108 L1000,114 M988,108 L1000,108"/>
+<path class="e" d="M948,78 L948,90 M952,78 L952,90"/>
+<polyline class="e" points="1000,318 955,318 955,84 940,84"/>
+<path class="e" d="M988,318 L1000,312 M988,318 L1000,324 M988,318 L1000,318"/>
+<path class="e" d="M948,78 L948,90 M952,78 L952,90"/>
+<polyline class="e" points="1000,342 985,342 985,504 940,504"/>
+<path class="e" d="M988,342 L1000,336 M988,342 L1000,348 M988,342 L1000,342"/>
+<path class="e" d="M948,498 L948,510 M952,498 L952,510"/>
+<polyline class="e" points="1000,604 970,604 970,504 940,504"/>
+<path class="e" d="M988,604 L1000,598 M988,604 L1000,610 M988,604 L1000,604"/>
+<path class="e" d="M948,498 L948,510 M952,498 L952,510"/>
+<polyline class="e" points="1260,628 1290,628 1290,564 1320,564"/>
+<path class="e" d="M1272,628 L1260,622 M1272,628 L1260,634 M1272,628 L1260,628"/>
+<path class="e" d="M1312,558 L1312,570 M1308,558 L1308,570"/>
+<polyline class="e" points="1320,84 1290,84 1290,84 1260,84"/>
+<path class="e" d="M1308,84 L1320,78 M1308,84 L1320,90 M1308,84 L1320,84"/>
+<path class="e" d="M1268,78 L1268,90 M1272,78 L1272,90"/>
+<polyline class="e" points="1320,108 1305,108 1305,504 940,504"/>
+<path class="e" d="M1308,108 L1320,102 M1308,108 L1320,114 M1308,108 L1320,108"/>
+<path class="e" d="M948,498 L948,510 M952,498 L952,510"/>
+<rect x="40" y="40" width="260" height="176" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M40,46 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#316896"/>
+<text x="52" y="61" class="h">subscription_plans</text>
+<text x="52" y="88" class="c" font-weight="700">id</text>
+<text x="262" y="88" class="ty" text-anchor="end">serial</text>
+<rect x="266" y="77" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="276.5" y="87.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="41" y="96" width="258" height="24" fill="#f8fafc"/>
+<text x="52" y="112" class="c">name</text>
+<text x="236" y="112" class="ty" text-anchor="end">varchar(100)</text>
+<rect x="266" y="101" width="21" height="14" rx="3" fill="#ede9fe"/>
+<text x="276.5" y="111.5" class="b" fill="#5b21b6" text-anchor="middle">UQ</text>
+<rect x="242" y="101" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="252.5" y="111.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="52" y="136" class="c">price</text>
+<text x="262" y="136" class="ty" text-anchor="end">decimal(10,2)</text>
+<rect x="266" y="125" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="276.5" y="135.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="41" y="144" width="258" height="24" fill="#f8fafc"/>
+<text x="52" y="160" class="c">duration_days</text>
+<text x="262" y="160" class="ty" text-anchor="end">integer</text>
+<rect x="266" y="149" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="276.5" y="159.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="52" y="184" class="c">created_at</text>
+<text x="262" y="184" class="ty" text-anchor="end">timestamp</text>
+<rect x="266" y="173" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="276.5" y="183.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="41" y="192" width="258" height="24" fill="#f8fafc"/>
+<text x="52" y="208" class="c">updated_at</text>
+<text x="262" y="208" class="ty" text-anchor="end">timestamp</text>
+<rect x="266" y="197" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="276.5" y="207.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="40" y="520" width="260" height="152" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M40,526 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#316896"/>
+<text x="52" y="541" class="h">creators</text>
+<text x="52" y="568" class="c" font-weight="700">id</text>
+<text x="262" y="568" class="ty" text-anchor="end">serial</text>
+<rect x="266" y="557" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="276.5" y="567.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="41" y="576" width="258" height="24" fill="#f8fafc"/>
+<text x="52" y="592" class="c">name</text>
+<text x="262" y="592" class="ty" text-anchor="end">varchar(255)</text>
+<rect x="266" y="581" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="276.5" y="591.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="52" y="616" class="c">image_url</text>
+<text x="288" y="616" class="ty" text-anchor="end">varchar(500)</text>
+<rect x="41" y="624" width="258" height="24" fill="#f8fafc"/>
+<text x="52" y="640" class="c">created_at</text>
+<text x="262" y="640" class="ty" text-anchor="end">timestamp</text>
+<rect x="266" y="629" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="276.5" y="639.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="52" y="664" class="c">updated_at</text>
+<text x="262" y="664" class="ty" text-anchor="end">timestamp</text>
+<rect x="266" y="653" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="276.5" y="663.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="40" y="760" width="260" height="80" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M40,766 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#316896"/>
+<text x="52" y="781" class="h">genres</text>
+<text x="52" y="808" class="c" font-weight="700">id</text>
+<text x="262" y="808" class="ty" text-anchor="end">serial</text>
+<rect x="266" y="797" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="276.5" y="807.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="41" y="816" width="258" height="24" fill="#f8fafc"/>
+<text x="52" y="832" class="c">name</text>
+<text x="236" y="832" class="ty" text-anchor="end">varchar(100)</text>
+<rect x="266" y="821" width="21" height="14" rx="3" fill="#ede9fe"/>
+<text x="276.5" y="831.5" class="b" fill="#5b21b6" text-anchor="middle">UQ</text>
+<rect x="242" y="821" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="252.5" y="831.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="360" y="40" width="260" height="200" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M360,46 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#316896"/>
+<text x="372" y="61" class="h">user_subscriptions</text>
+<text x="372" y="88" class="c" font-weight="700">id</text>
+<text x="582" y="88" class="ty" text-anchor="end">serial</text>
+<rect x="586" y="77" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="596.5" y="87.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="361" y="96" width="258" height="24" fill="#f8fafc"/>
+<text x="372" y="112" class="c">user_id</text>
+<text x="556" y="112" class="ty" text-anchor="end">integer</text>
+<rect x="586" y="101" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="596.5" y="111.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="562" y="101" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="572.5" y="111.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<text x="372" y="136" class="c">plan_id</text>
+<text x="556" y="136" class="ty" text-anchor="end">integer</text>
+<rect x="586" y="125" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="596.5" y="135.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="562" y="125" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="572.5" y="135.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="361" y="144" width="258" height="24" fill="#f8fafc"/>
+<text x="372" y="160" class="c">started_at</text>
+<text x="582" y="160" class="ty" text-anchor="end">timestamp</text>
+<rect x="586" y="149" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="596.5" y="159.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="372" y="184" class="c">expires_at</text>
+<text x="582" y="184" class="ty" text-anchor="end">timestamp</text>
+<rect x="586" y="173" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="596.5" y="183.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="361" y="192" width="258" height="24" fill="#f8fafc"/>
+<text x="372" y="208" class="c">status</text>
+<text x="582" y="208" class="ty" text-anchor="end">varchar(20)</text>
+<rect x="586" y="197" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="596.5" y="207.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="372" y="232" class="c">created_at</text>
+<text x="582" y="232" class="ty" text-anchor="end">timestamp</text>
+<rect x="586" y="221" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="596.5" y="231.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="362" y="255" class="n">CHECK status IN (ACTIVE, EXPIRED, CANCELLED)</text>
+<rect x="360" y="560" width="260" height="80" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M360,566 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#64748b"/>
+<text x="372" y="581" class="h">movie_creators</text>
+<text x="372" y="608" class="c" font-weight="700">movie_id</text>
+<text x="556" y="608" class="ty" text-anchor="end">integer</text>
+<rect x="586" y="597" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="596.5" y="607.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="562" y="597" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="572.5" y="607.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="361" y="616" width="258" height="24" fill="#f8fafc"/>
+<text x="372" y="632" class="c" font-weight="700">creator_id</text>
+<text x="556" y="632" class="ty" text-anchor="end">integer</text>
+<rect x="586" y="621" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="596.5" y="631.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="562" y="621" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="572.5" y="631.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="360" y="740" width="260" height="80" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M360,746 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#64748b"/>
+<text x="372" y="761" class="h">movie_genres</text>
+<text x="372" y="788" class="c" font-weight="700">movie_id</text>
+<text x="556" y="788" class="ty" text-anchor="end">integer</text>
+<rect x="586" y="777" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="596.5" y="787.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="562" y="777" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="572.5" y="787.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="361" y="796" width="258" height="24" fill="#f8fafc"/>
+<text x="372" y="812" class="c" font-weight="700">genre_id</text>
+<text x="556" y="812" class="ty" text-anchor="end">integer</text>
+<rect x="586" y="801" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="596.5" y="811.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="562" y="801" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="572.5" y="811.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="680" y="40" width="260" height="176" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M680,46 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#316896"/>
+<text x="692" y="61" class="h">users</text>
+<text x="692" y="88" class="c" font-weight="700">id</text>
+<text x="902" y="88" class="ty" text-anchor="end">serial</text>
+<rect x="906" y="77" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="916.5" y="87.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="681" y="96" width="258" height="24" fill="#f8fafc"/>
+<text x="692" y="112" class="c">username</text>
+<text x="876" y="112" class="ty" text-anchor="end">varchar(100)</text>
+<rect x="906" y="101" width="21" height="14" rx="3" fill="#ede9fe"/>
+<text x="916.5" y="111.5" class="b" fill="#5b21b6" text-anchor="middle">UQ</text>
+<rect x="882" y="101" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="892.5" y="111.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="692" y="136" class="c">password_hash</text>
+<text x="902" y="136" class="ty" text-anchor="end">varchar(255)</text>
+<rect x="906" y="125" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="916.5" y="135.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="681" y="144" width="258" height="24" fill="#f8fafc"/>
+<text x="692" y="160" class="c">role</text>
+<text x="902" y="160" class="ty" text-anchor="end">varchar(10)</text>
+<rect x="906" y="149" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="916.5" y="159.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="692" y="184" class="c">created_at</text>
+<text x="902" y="184" class="ty" text-anchor="end">timestamp</text>
+<rect x="906" y="173" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="916.5" y="183.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="681" y="192" width="258" height="24" fill="#f8fafc"/>
+<text x="692" y="208" class="c">updated_at</text>
+<text x="902" y="208" class="ty" text-anchor="end">timestamp</text>
+<rect x="906" y="197" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="916.5" y="207.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="682" y="231" class="n">CHECK role IN (USER, ADMIN)</text>
+<rect x="680" y="460" width="260" height="248" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M680,466 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#316896"/>
+<text x="692" y="481" class="h">movies</text>
+<text x="692" y="508" class="c" font-weight="700">id</text>
+<text x="902" y="508" class="ty" text-anchor="end">serial</text>
+<rect x="906" y="497" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="916.5" y="507.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="681" y="516" width="258" height="24" fill="#f8fafc"/>
+<text x="692" y="532" class="c">title</text>
+<text x="902" y="532" class="ty" text-anchor="end">varchar(255)</text>
+<rect x="906" y="521" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="916.5" y="531.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="692" y="556" class="c">release_year</text>
+<text x="928" y="556" class="ty" text-anchor="end">integer</text>
+<rect x="681" y="564" width="258" height="24" fill="#f8fafc"/>
+<text x="692" y="580" class="c">description</text>
+<text x="928" y="580" class="ty" text-anchor="end">text</text>
+<text x="692" y="604" class="c">poster_url</text>
+<text x="928" y="604" class="ty" text-anchor="end">varchar(500)</text>
+<rect x="681" y="612" width="258" height="24" fill="#f8fafc"/>
+<text x="692" y="628" class="c">trailer_url</text>
+<text x="928" y="628" class="ty" text-anchor="end">varchar(500)</text>
+<text x="692" y="652" class="c">duration_minutes</text>
+<text x="928" y="652" class="ty" text-anchor="end">integer</text>
+<rect x="681" y="660" width="258" height="24" fill="#f8fafc"/>
+<text x="692" y="676" class="c">created_at</text>
+<text x="902" y="676" class="ty" text-anchor="end">timestamp</text>
+<rect x="906" y="665" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="916.5" y="675.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="692" y="700" class="c">updated_at</text>
+<text x="902" y="700" class="ty" text-anchor="end">timestamp</text>
+<rect x="906" y="689" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="916.5" y="699.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="1000" y="40" width="260" height="152" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M1000,46 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#316896"/>
+<text x="1012" y="61" class="h">watchlists</text>
+<text x="1012" y="88" class="c" font-weight="700">id</text>
+<text x="1222" y="88" class="ty" text-anchor="end">serial</text>
+<rect x="1226" y="77" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="1236.5" y="87.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="1001" y="96" width="258" height="24" fill="#f8fafc"/>
+<text x="1012" y="112" class="c">user_id</text>
+<text x="1196" y="112" class="ty" text-anchor="end">integer</text>
+<rect x="1226" y="101" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1236.5" y="111.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="1202" y="101" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="1212.5" y="111.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<text x="1012" y="136" class="c">name</text>
+<text x="1222" y="136" class="ty" text-anchor="end">varchar(255)</text>
+<rect x="1226" y="125" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1236.5" y="135.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="1001" y="144" width="258" height="24" fill="#f8fafc"/>
+<text x="1012" y="160" class="c">created_at</text>
+<text x="1222" y="160" class="ty" text-anchor="end">timestamp</text>
+<rect x="1226" y="149" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1236.5" y="159.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="1012" y="184" class="c">updated_at</text>
+<text x="1222" y="184" class="ty" text-anchor="end">timestamp</text>
+<rect x="1226" y="173" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1236.5" y="183.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="1002" y="207" class="n">UNIQUE (user_id, name)</text>
+<rect x="1000" y="250" width="260" height="200" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M1000,256 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#316896"/>
+<text x="1012" y="271" class="h">reviews</text>
+<text x="1012" y="298" class="c" font-weight="700">id</text>
+<text x="1222" y="298" class="ty" text-anchor="end">serial</text>
+<rect x="1226" y="287" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="1236.5" y="297.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="1001" y="306" width="258" height="24" fill="#f8fafc"/>
+<text x="1012" y="322" class="c">user_id</text>
+<text x="1196" y="322" class="ty" text-anchor="end">integer</text>
+<rect x="1226" y="311" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1236.5" y="321.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="1202" y="311" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="1212.5" y="321.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<text x="1012" y="346" class="c">movie_id</text>
+<text x="1196" y="346" class="ty" text-anchor="end">integer</text>
+<rect x="1226" y="335" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1236.5" y="345.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="1202" y="335" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="1212.5" y="345.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="1001" y="354" width="258" height="24" fill="#f8fafc"/>
+<text x="1012" y="370" class="c">rating</text>
+<text x="1222" y="370" class="ty" text-anchor="end">integer</text>
+<rect x="1226" y="359" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1236.5" y="369.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="1012" y="394" class="c">text</text>
+<text x="1248" y="394" class="ty" text-anchor="end">text</text>
+<rect x="1001" y="402" width="258" height="24" fill="#f8fafc"/>
+<text x="1012" y="418" class="c">created_at</text>
+<text x="1222" y="418" class="ty" text-anchor="end">timestamp</text>
+<rect x="1226" y="407" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1236.5" y="417.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="1012" y="442" class="c">updated_at</text>
+<text x="1222" y="442" class="ty" text-anchor="end">timestamp</text>
+<rect x="1226" y="431" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1236.5" y="441.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="1002" y="465" class="n">UNIQUE (user_id, movie_id) · CHECK rating 1–10</text>
+<rect x="1000" y="560" width="260" height="80" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M1000,566 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#64748b"/>
+<text x="1012" y="581" class="h">movie_actors</text>
+<text x="1012" y="608" class="c" font-weight="700">movie_id</text>
+<text x="1196" y="608" class="ty" text-anchor="end">integer</text>
+<rect x="1226" y="597" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="1236.5" y="607.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="1202" y="597" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="1212.5" y="607.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="1001" y="616" width="258" height="24" fill="#f8fafc"/>
+<text x="1012" y="632" class="c" font-weight="700">actor_id</text>
+<text x="1196" y="632" class="ty" text-anchor="end">integer</text>
+<rect x="1226" y="621" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="1236.5" y="631.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="1202" y="621" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="1212.5" y="631.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="1320" y="40" width="260" height="104" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M1320,46 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#64748b"/>
+<text x="1332" y="61" class="h">movie_watchlists</text>
+<text x="1332" y="88" class="c" font-weight="700">watchlist_id</text>
+<text x="1516" y="88" class="ty" text-anchor="end">integer</text>
+<rect x="1546" y="77" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="1556.5" y="87.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="1522" y="77" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="1532.5" y="87.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="1321" y="96" width="258" height="24" fill="#f8fafc"/>
+<text x="1332" y="112" class="c" font-weight="700">movie_id</text>
+<text x="1516" y="112" class="ty" text-anchor="end">integer</text>
+<rect x="1546" y="101" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="1556.5" y="111.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<rect x="1522" y="101" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="1532.5" y="111.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<text x="1332" y="136" class="c">added_at</text>
+<text x="1542" y="136" class="ty" text-anchor="end">timestamp</text>
+<rect x="1546" y="125" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1556.5" y="135.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="1320" y="520" width="260" height="152" rx="6" fill="#fff" stroke="#94a3b8"/>
+<path d="M1320,526 a6,6 0 0 1 6,-6 h248 a6,6 0 0 1 6,6 v26 h-260 z" fill="#316896"/>
+<text x="1332" y="541" class="h">actors</text>
+<text x="1332" y="568" class="c" font-weight="700">id</text>
+<text x="1542" y="568" class="ty" text-anchor="end">serial</text>
+<rect x="1546" y="557" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="1556.5" y="567.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<rect x="1321" y="576" width="258" height="24" fill="#f8fafc"/>
+<text x="1332" y="592" class="c">name</text>
+<text x="1542" y="592" class="ty" text-anchor="end">varchar(255)</text>
+<rect x="1546" y="581" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1556.5" y="591.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="1332" y="616" class="c">image_url</text>
+<text x="1568" y="616" class="ty" text-anchor="end">varchar(500)</text>
+<rect x="1321" y="624" width="258" height="24" fill="#f8fafc"/>
+<text x="1332" y="640" class="c">created_at</text>
+<text x="1542" y="640" class="ty" text-anchor="end">timestamp</text>
+<rect x="1546" y="629" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1556.5" y="639.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="1332" y="664" class="c">updated_at</text>
+<text x="1542" y="664" class="ty" text-anchor="end">timestamp</text>
+<rect x="1546" y="653" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1556.5" y="663.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<rect x="1320" y="712" width="260" height="150" rx="6" fill="#fff" stroke="#cbd5e1"/>
+<text x="1332" y="734" style="font-size:13px;font-weight:700;fill:#0f172a">Legend</text>
+<rect x="1332" y="746" width="21" height="14" rx="3" fill="#fde68a"/>
+<text x="1342.5" y="756.5" class="b" fill="#92400e" text-anchor="middle">PK</text>
+<text x="1362" y="757" class="c">primary key</text>
+<rect x="1332" y="764" width="21" height="14" rx="3" fill="#dbeafe"/>
+<text x="1342.5" y="774.5" class="b" fill="#1e40af" text-anchor="middle">FK</text>
+<text x="1362" y="775" class="c">foreign key</text>
+<rect x="1332" y="782" width="21" height="14" rx="3" fill="#f1f5f9"/>
+<text x="1342.5" y="792.5" class="b" fill="#475569" text-anchor="middle">NN</text>
+<text x="1362" y="793" class="c">NOT NULL</text>
+<rect x="1332" y="800" width="21" height="14" rx="3" fill="#ede9fe"/>
+<text x="1342.5" y="810.5" class="b" fill="#5b21b6" text-anchor="middle">UQ</text>
+<text x="1362" y="811" class="c">UNIQUE</text>
+<path class="e" d="M1460,753 h40 M1472,753 L1460,747 M1472,753 L1460,759"/>
+<text x="1508" y="757" class="c">many</text>
+<path class="e" d="M1460,775 h40 M1488,769 v12 M1492,769 v12"/>
+<text x="1508" y="779" class="c">one</text>
+<text x="1332" y="836" class="n">All FKs ON DELETE CASCADE,</text>
+<text x="1332" y="850" class="n">except plan_id: ON DELETE RESTRICT</text>
+</svg>

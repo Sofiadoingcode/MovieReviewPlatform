@@ -6,8 +6,10 @@ CREATE TABLE users (
     id SERIAL PRIMARY KEY,
     username VARCHAR(100) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(10) NOT NULL DEFAULT 'USER',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_users_role CHECK (role IN ('USER', 'ADMIN'))
 );
 
 CREATE TABLE movies (
@@ -205,6 +207,26 @@ CREATE INDEX idx_user_subscriptions_plan_id
 CREATE INDEX idx_user_subscriptions_active_expiry
     ON user_subscriptions(expires_at)
     WHERE status = 'ACTIVE';
+
+-- Database roles (least privilege). Tables are owned by the superuser (postgres),
+-- so these roles cannot drop or alter them.
+
+-- moviereview_app: used by the Spring Boot API; read/write data, no DDL
+CREATE ROLE moviereview_app LOGIN PASSWORD 'app_password';
+GRANT USAGE ON SCHEMA moviereview TO moviereview_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA moviereview TO moviereview_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA moviereview TO moviereview_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA moviereview
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO moviereview_app;
+ALTER DEFAULT PRIVILEGES IN SCHEMA moviereview
+    GRANT USAGE, SELECT ON SEQUENCES TO moviereview_app;
+
+-- moviereview_readonly: used by the Mongo/Neo4j migrations; read-only
+CREATE ROLE moviereview_readonly LOGIN PASSWORD 'readonly_password';
+GRANT USAGE ON SCHEMA moviereview TO moviereview_readonly;
+GRANT SELECT ON ALL TABLES IN SCHEMA moviereview TO moviereview_readonly;
+ALTER DEFAULT PRIVILEGES IN SCHEMA moviereview
+    GRANT SELECT ON TABLES TO moviereview_readonly;
 
 -- Scheduled event: expire ACTIVE subscriptions nightly at 02:00
 CREATE EXTENSION IF NOT EXISTS pg_cron;

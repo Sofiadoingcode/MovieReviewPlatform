@@ -36,7 +36,7 @@ public final class PostgresToMongoMigration {
     private static final int BATCH_SIZE = 500;
     private static final Path SCHEMA_DIRECTORY = Path.of("infra", "mongo");
     private static final List<Table> TABLES = List.of(
-            table("users", "users", "id username password_hash created_at updated_at", "id"),
+            table("users", "users", "id username password_hash role created_at updated_at", "id"),
             table("movies", "movies",
                     "id title release_year description poster_url trailer_url duration_minutes created_at updated_at",
                     "id"),
@@ -145,7 +145,7 @@ public final class PostgresToMongoMigration {
         }
         
         Map<String, List<String>> expectedColumns = Map.ofEntries(
-                Map.entry("users", List.of("id", "username", "password_hash", "created_at", "updated_at")),
+                Map.entry("users", List.of("id", "username", "password_hash", "role", "created_at", "updated_at")),
                 Map.entry("movies", List.of("id", "title", "release_year", "description", "poster_url", "trailer_url", "duration_minutes", "created_at", "updated_at")),
                 Map.entry("actors", List.of("id", "name", "image_url", "created_at", "updated_at")),
                 Map.entry("creators", List.of("id", "name", "image_url", "created_at", "updated_at")),

@@ -18,6 +18,8 @@ migrate-mongo:
     set -Eeuo pipefail
     export MONGO_URI="${MONGO_URI}"
     export MONGO_DATABASE="${MONGO_DATABASE}"
+    export DB_USER="${MIGRATION_DB_USER}"
+    export DB_PASSWORD="${MIGRATION_DB_PASS}"
     java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
     "$java" -cp "target/classes:$(cat target/classpath.txt)" {{ migratorMongo }}
 
@@ -37,7 +39,8 @@ migrate-graph:
     export NEO4J_USER="${NEO4J_USER}"
     export NEO4J_PASSWORD="${NEO4J_PASSWORD}"
     export NEO4J_DATABASE="${NEO4J_DATABASE}"
-    export DB_PASSWORD="${DB_PASS}"
+    export DB_USER="${MIGRATION_DB_USER}"
+    export DB_PASSWORD="${MIGRATION_DB_PASS}"
     java="${JAVA_HOME:+$JAVA_HOME/bin/}java"
     "$java" -cp "target/classes:$(cat target/classpath.txt)" {{ migratorGraph }}
 

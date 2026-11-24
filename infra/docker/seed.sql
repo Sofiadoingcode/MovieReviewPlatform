@@ -1,10 +1,10 @@
 SET search_path TO moviereview;
 
-INSERT INTO users (username, password_hash)
+INSERT INTO users (username, password_hash, role)
 VALUES
-    ('admin', '$2b$12$examplehash1'),
-    ('user', '$2b$12$examplehash2'),
-    ('alex', '$2b$12$examplehash3');
+    ('admin', '$2a$12$fVFRXcc/RTXZ1u.AmZ/59e2YEb.rhiD7hz81vv4DMEJiMViR5OfFq', 'ADMIN'),
+    ('user', '$2a$12$oYtqR3XZajHKgNX6kT/ntuJd52wmQPxYSyFnLENJ9d4SIEm9Kqgri', 'USER'),
+    ('alex', '$2b$12$examplehash3', 'USER');
 
 INSERT INTO movies (
     title,
@@ -184,19 +184,19 @@ VALUES
         2,
         CURRENT_TIMESTAMP,
         CURRENT_TIMESTAMP + INTERVAL '30 days',
-     ACTIVE
+     'ACTIVE'
     ),
     (
         2,
         3,
         CURRENT_TIMESTAMP,
         CURRENT_TIMESTAMP + INTERVAL '365 days',
-        EXPIRED
+        'EXPIRED'
     ),
     (
         3,
         1,
         CURRENT_TIMESTAMP,
         CURRENT_TIMESTAMP + INTERVAL '30 days',
-     CANCLLED
+     'CANCELLED'
     );

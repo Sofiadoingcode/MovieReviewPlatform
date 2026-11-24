@@ -2,6 +2,7 @@ Table users {
   id integer [pk, increment]
   username varchar [not null, unique]
   password_hash varchar [not null]
+  role varchar [not null, default: 'USER']
   created_at timestamp [not null]
   updated_at timestamp [not null]
 }
@@ -97,6 +98,10 @@ Table watchlists {
   name varchar [not null]
   created_at timestamp [not null]
   updated_at timestamp [not null]
+
+  indexes {
+    (user_id, name) [unique]
+  }
 }
 
 Table subscription_plans {
@@ -114,6 +119,7 @@ Table user_subscriptions {
   plan_id integer [not null]
   started_at timestamp [not null]
   expires_at timestamp [not null]
+  status varchar [not null, default: 'ACTIVE']
   created_at timestamp [not null]
 }
 
@@ -136,4 +142,5 @@ Ref: watchlists.user_id > users.id
 Ref: movie_watchlists.watchlist_id > watchlists.id
 Ref: movie_watchlists.movie_id > movies.id
 Ref: user_subscriptions.user_id > users.id
+Ref: user_subscriptions.plan_id > subscription_plans.id
 Ref: user_subscriptions.plan_id > subscription_plans.id

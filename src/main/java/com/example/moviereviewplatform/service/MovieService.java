@@ -20,10 +20,12 @@ public class MovieService {
 
     private final Map<DatabaseType, DataAccess> databases;
     private final MovieRatingService ratingService;
+    private final UserService userService;
 
-    public MovieService(List<DataAccess> databases, MovieRatingService ratingService) {
+    public MovieService(List<DataAccess> databases, MovieRatingService ratingService, UserService userService) {
         this.databases = DataAccess.byType(databases);
         this.ratingService = ratingService;
+        this.userService = userService;
     }
 
     public PageResponse<MovieSummary> find(DatabaseType db, String keyword, int page, int size) {
@@ -34,11 +36,13 @@ public class MovieService {
         return databases.get(db).findMovie(movieId).orElseThrow(() -> new MovieNotFoundException(movieId));
     }
 
-    public MovieDetails create(DatabaseType db, CreateMovieRequest request) {
+    public MovieDetails create(DatabaseType db, String username, CreateMovieRequest request) {
+        userService.requireAdmin(db, username);
         return databases.get(db).createMovie(request);
     }
 
-    public void delete(DatabaseType db, int movieId) {
+    public void delete(DatabaseType db, String username, int movieId) {
+        userService.requireAdmin(db, username);
         if (!databases.get(db).deleteMovie(movieId)) {
             throw new MovieNotFoundException(movieId);
         }

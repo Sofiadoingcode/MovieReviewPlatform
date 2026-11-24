@@ -341,6 +341,7 @@ public class PostgresDataAccess implements DataAccess {
 
     private static UserAccount toAccount(User user) {
         return new UserAccount(user.getId(), user.getUsername(), user.getPasswordHash(),
+                user.getRole(),
                 user.getCreatedAt(), user.getUpdatedAt());
     }
 }

@@ -11,6 +11,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -49,8 +51,9 @@ public class MovieController {
 
     @PostMapping
     public ResponseEntity<MovieDetails> create(@PathVariable DatabaseType db,
+                                               @AuthenticationPrincipal Jwt jwt,
                                                @Valid @RequestBody CreateMovieRequest request) {
-        MovieDetails movie = movieService.create(db, request);
+        MovieDetails movie = movieService.create(db, jwt.getSubject(), request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .path("/{id}").buildAndExpand(movie.id()).toUri();
         return ResponseEntity.created(location).body(movie);
@@ -58,8 +61,9 @@ public class MovieController {
 
     @DeleteMapping("/{movieId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable DatabaseType db, @PathVariable int movieId) {
-        movieService.delete(db, movieId);
+    public void delete(@PathVariable DatabaseType db, @AuthenticationPrincipal Jwt jwt,
+                       @PathVariable int movieId) {
+        movieService.delete(db, jwt.getSubject(), movieId);
     }
 
     @GetMapping("/{movieId}/imdb-rating")
