@@ -8,15 +8,25 @@ import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
 import com.example.moviereviewplatform.entity.Role;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.model.Accumulators;
+import com.mongodb.client.model.Aggregates;
+import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.IndexOptions;
+import com.mongodb.client.model.Indexes;
+import com.mongodb.client.model.Projections;
+import com.mongodb.client.model.ReturnDocument;
+import com.mongodb.client.model.Sorts;
+import com.mongodb.client.model.UpdateOptions;
+import com.mongodb.client.model.Updates;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,25 +35,31 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.bson.Document;
+import org.bson.conversions.Bson;
 import org.bson.types.Decimal128;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
+import static com.mongodb.client.model.Filters.and;
+import static com.mongodb.client.model.Filters.elemMatch;
+import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.in;
+import static com.mongodb.client.model.Filters.ne;
 import static org.springframework.data.mongodb.core.query.Criteria.where;
 
 @Repository
 public class MongoDataAccess implements DataAccess, ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(MongoDataAccess.class);
+
+    private static final Bson SUMMARY_FIELDS = Projections.include("id", "title", "releaseYear", "posterUrl");
 
     private final MongoTemplate mongo;
     private final boolean initSchema;
@@ -64,79 +80,87 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
             return;
         }
         try {
-            IndexOptions unique = new IndexOptions().unique(true);
-            for (String collection : List.of("users", "movies", "reviews", "userSubscriptions")) {
-                mongo.getCollection(collection).createIndex(new Document("id", 1), unique);
+            if (!mongo.collectionExists("movies") || !mongo.collectionExists("users")) {
+                log.warn("MongoDB is empty; run the PostgreSQL to MongoDB migration before using /api/mongo");
+                return;
             }
-            mongo.getCollection("users").createIndex(new Document("username", 1), unique);
-            mongo.getCollection("reviews").createIndex(new Document("userId", 1).append("movieId", 1), unique);
-            mongo.getCollection("movieWatchlists")
-                    .createIndex(new Document("watchlistId", 1).append("movieId", 1), unique);
+            IndexOptions unique = new IndexOptions().unique(true);
+            collection("users").createIndex(Indexes.ascending("id"), unique);
+            collection("users").createIndex(Indexes.ascending("username"), unique);
+            collection("users").createIndex(Indexes.ascending("watchlists.id"));
+            collection("movies").createIndex(Indexes.ascending("id"), unique);
+            // Multikey indexes: MongoDB indexes every element of the embedded arrays.
+            collection("movies").createIndex(Indexes.ascending("reviews.id"));
+            collection("movies").createIndex(Indexes.ascending("reviews.userId"));
+            collection("movies").createIndex(Indexes.ascending("movieActors.actorId"));
+            collection("movies").createIndex(Indexes.ascending("movieCreators.creatorId"));
+            collection("movies").createIndex(Indexes.ascending("movieGenres.genreId"));
         } catch (RuntimeException e) {
             log.warn("Could not create MongoDB indexes; /api/mongo endpoints may fail: {}", e.getMessage());
         }
     }
 
+    // ---------------------------------------------------------------- movies
+
     @Override
     public PageResponse<MovieSummary> findMovies(String keyword, int page, int size) {
-        Criteria criteria = new Criteria();
+        Bson filter = new Document();
         if (keyword != null && !keyword.isBlank()) {
+            // Pattern.quote escapes regex characters, so user input is matched as plain
+            // text.
             Pattern pattern = Pattern.compile(Pattern.quote(keyword.strip()), Pattern.CASE_INSENSITIVE);
-            Set<Integer> linked = new HashSet<>();
-            linked.addAll(moviesLinkedByName("actors", "movieActors", "actorId", pattern));
-            linked.addAll(moviesLinkedByName("creators", "movieCreators", "creatorId", pattern));
-            linked.addAll(moviesLinkedByName("genres", "movieGenres", "genreId", pattern));
-            criteria = new Criteria().orOperator(
-                    where("title").regex(pattern),
-                    where("description").regex(pattern),
-                    where("id").in(linked));
+            // Names are embedded in the movie, so one query searches all of them (no
+            // joins).
+            filter = Filters.or(
+                    Filters.regex("title", pattern),
+                    Filters.regex("description", pattern),
+                    Filters.regex("movieActors.name", pattern),
+                    Filters.regex("movieCreators.name", pattern),
+                    Filters.regex("movieGenres.name", pattern));
         }
-        Query query = Query.query(criteria);
-        long total = mongo.count(query, "movies");
-        query.with(Sort.by("id")).skip((long) page * size).limit(size);
-        List<MovieSummary> content = mongo.find(query, Document.class, "movies").stream()
+        long total = collection("movies").countDocuments(filter);
+        List<MovieSummary> content = collection("movies").find(filter)
+                .projection(SUMMARY_FIELDS)
+                .sort(Sorts.ascending("id"))
+                .skip(page * size)
+                .limit(size)
                 .map(MongoDataAccess::toSummary)
-                .toList();
+                .into(new ArrayList<>());
         return PageResponse.of(content, page, size, total);
-    }
-
-    private Set<Integer> moviesLinkedByName(String collection, String links, String linkField, Pattern pattern) {
-        Set<Integer> ids = ints(collection, where("name").regex(pattern), "id");
-        return ids.isEmpty() ? Set.of() : ints(links, where(linkField).in(ids), "movieId");
     }
 
     @Override
     public Optional<MovieDetails> findMovie(int movieId) {
-        Document movie = findById("movies", movieId);
+
+        Document movie = collection("movies").find(eq("id", movieId))
+                .projection(Projections.exclude("reviews"))
+                .first();
         if (movie == null) {
             return Optional.empty();
         }
         Comparator<Person> byName = Comparator.comparing(Person::name).thenComparing(Person::id);
-        List<Person> actors = linkedToMovie("movieActors", "actorId", "actors", movieId).stream()
-                .map(MongoDataAccess::toPerson).sorted(byName).toList();
-        List<Person> creators = linkedToMovie("movieCreators", "creatorId", "creators", movieId).stream()
-                .map(MongoDataAccess::toPerson).sorted(byName).toList();
-        List<Genre> genres = linkedToMovie("movieGenres", "genreId", "genres", movieId).stream()
-                .map(doc -> new Genre(intOf(doc, "id"), doc.getString("name")))
+        List<Person> actors = embedded(movie, "movieActors").stream()
+                .map(a -> new Person(intOf(a, "actorId"), a.getString("name"), a.getString("imageUrl")))
+                .sorted(byName).toList();
+        List<Person> creators = embedded(movie, "movieCreators").stream()
+                .map(c -> new Person(intOf(c, "creatorId"), c.getString("name"), c.getString("imageUrl")))
+                .sorted(byName).toList();
+        List<Genre> genres = embedded(movie, "movieGenres").stream()
+                .map(g -> new Genre(intOf(g, "genreId"), g.getString("name")))
                 .sorted(Comparator.comparing(Genre::name).thenComparing(Genre::id))
                 .toList();
         return Optional.of(toDetails(movie, actors, creators, genres));
     }
 
-    private List<Document> linkedToMovie(String links, String linkField, String collection, int movieId) {
-        Set<Integer> ids = ints(links, where("movieId").is(movieId), linkField);
-        return ids.isEmpty() ? List.of() : mongo.find(Query.query(where("id").in(ids)), Document.class, collection);
-    }
-
     @Override
     public boolean movieExists(int movieId) {
-        return existsById("movies", movieId);
+        return collection("movies").countDocuments(eq("id", movieId)) > 0;
     }
 
     @Override
     public MovieDetails createMovie(CreateMovieRequest request) {
         Date now = toDate(now());
-        Document movie = new Document("id", nextId("movies"))
+        Document movie = new Document("id", nextId("movies", "movies", null))
                 .append("title", request.title())
                 .append("releaseYear", request.releaseYear())
                 .append("description", request.description())
@@ -144,23 +168,35 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
                 .append("trailerUrl", request.trailerUrl())
                 .append("durationMinutes", request.durationMinutes())
                 .append("createdAt", now)
-                .append("updatedAt", now);
+                .append("updatedAt", now)
+                .append("reviews", List.of())
+                .append("movieActors", List.of())
+                .append("movieCreators", List.of())
+                .append("movieGenres", List.of());
         mongo.insert(movie, "movies");
         return toDetails(movie, List.of(), List.of(), List.of());
     }
 
+    /**
+     * Reviews and actor/creator/genre links are embedded, so they are deleted
+     * together with the
+     * movie document. Watchlists live in user documents and only reference the
+     * movie id, so the
+     * movie is pulled out of them first. The two steps are not one transaction (see
+     * report 3.4).
+     */
     @Override
     public boolean deleteMovie(int movieId) {
         if (!movieExists(movieId)) {
             return false;
         }
-        Set<Integer> id = Set.of(movieId);
-        for (String dependants : List.of("movieActors", "movieCreators", "movieGenres", "movieWatchlists", "reviews")) {
-            deleteWhere(dependants, "movieId", id);
-        }
-        deleteWhere("movies", "id", id);
+        collection("users").updateMany(eq("watchlists.movies.movieId", movieId),
+                Updates.pull("watchlists.$[].movies", new Document("movieId", movieId)));
+        collection("movies").deleteOne(eq("id", movieId));
         return true;
     }
+
+    // ------------------------------------------------------- actors & creators
 
     @Override
     public Optional<Person> findActor(int actorId) {
@@ -169,7 +205,7 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
 
     @Override
     public List<MovieSummary> findActorMovies(int actorId) {
-        return moviesLinkedTo("movieActors", "actorId", actorId);
+        return moviesWhere(eq("movieActors.actorId", actorId));
     }
 
     @Override
@@ -179,25 +215,35 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
 
     @Override
     public List<MovieSummary> findCreatorMovies(int creatorId) {
-        return moviesLinkedTo("movieCreators", "creatorId", creatorId);
+        return moviesWhere(eq("movieCreators.creatorId", creatorId));
     }
 
-    private List<MovieSummary> moviesLinkedTo(String links, String linkField, int personId) {
-        Set<Integer> movieIds = ints(links, where(linkField).is(personId), "movieId");
-        return mongo.find(Query.query(where("id").in(movieIds)).with(Sort.by("id")), Document.class, "movies")
-                .stream().map(MongoDataAccess::toSummary).toList();
+    private List<MovieSummary> moviesWhere(Bson filter) {
+        return collection("movies").find(filter)
+                .projection(SUMMARY_FIELDS)
+                .sort(Sorts.ascending("id"))
+                .map(MongoDataAccess::toSummary)
+                .into(new ArrayList<>());
     }
 
     @Override
     public PageResponse<MovieReview> findReviews(int movieId, int page, int size) {
-        Query query = Query.query(where("movieId").is(movieId));
-        long total = mongo.count(query, "reviews");
-        query.with(Sort.by(Sort.Direction.DESC, "createdAt", "id")).skip((long) page * size).limit(size);
-        List<Document> reviews = mongo.find(query, Document.class, "reviews");
+        long total = reviewCount(movieId);
+        List<Document> reviews = collection("movies").aggregate(List.of(
+                Aggregates.match(eq("id", movieId)),
+                Aggregates.unwind("$reviews"),
+                Aggregates.replaceRoot("$reviews"),
+                Aggregates.sort(Sorts.descending("createdAt", "id")),
+                Aggregates.skip(page * size),
+                Aggregates.limit(size))).into(new ArrayList<>());
 
+        // The review only stores userId (a reference), so the usernames are fetched in
+        // one query.
         Set<Integer> userIds = reviews.stream().map(r -> intOf(r, "userId")).collect(Collectors.toSet());
-        Map<Integer, String> usernames = mongo.find(Query.query(where("id").in(userIds)), Document.class, "users")
-                .stream().collect(Collectors.toMap(u -> intOf(u, "id"), u -> u.getString("username")));
+        Map<Integer, String> usernames = collection("users").find(in("id", userIds))
+                .projection(Projections.include("id", "username"))
+                .into(new ArrayList<>()).stream()
+                .collect(Collectors.toMap(u -> intOf(u, "id"), u -> u.getString("username")));
 
         List<MovieReview> content = reviews.stream()
                 .map(r -> new MovieReview(intOf(r, "id"), intOf(r, "userId"), usernames.get(intOf(r, "userId")),
@@ -206,88 +252,122 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
         return PageResponse.of(content, page, size, total);
     }
 
+    private long reviewCount(int movieId) {
+        Document result = collection("movies").aggregate(List.of(
+                Aggregates.match(eq("id", movieId)),
+                Aggregates.project(Projections.computed("count",
+                        new Document("$size", new Document("$ifNull", List.of("$reviews", List.of())))))))
+                .first();
+        return result == null ? 0 : intOf(result, "count");
+    }
+
     @Override
     public Optional<ReviewResponse> findReview(int movieId, int reviewId) {
-        Document review = mongo.findOne(Query.query(where("id").is(reviewId).and("movieId").is(movieId)),
-                Document.class, "reviews");
-        return Optional.ofNullable(review).map(MongoDataAccess::toReview);
+        // $elemMatch in the projection returns only the matching review, not the whole
+        // array.
+        Document movie = collection("movies").find(eq("id", movieId))
+                .projection(Projections.elemMatch("reviews", eq("id", reviewId)))
+                .first();
+        if (movie == null) {
+            return Optional.empty();
+        }
+        return embedded(movie, "reviews").stream().findFirst().map(r -> toReview(movieId, r));
     }
 
     @Override
     public boolean reviewExists(int userId, int movieId) {
-        return mongo.exists(Query.query(where("userId").is(userId).and("movieId").is(movieId)), "reviews");
+        return collection("movies").countDocuments(and(eq("id", movieId), eq("reviews.userId", userId))) > 0;
     }
 
     @Override
     public ReviewResponse createReview(int userId, int movieId, int rating, String text) {
         Date now = toDate(now());
-        Document review = new Document("id", nextId("reviews"))
+        Document review = new Document("id", nextId("reviews", "movies", "reviews"))
                 .append("userId", userId)
-                .append("movieId", movieId)
                 .append("rating", rating)
                 .append("text", text)
                 .append("createdAt", now)
                 .append("updatedAt", now);
-        mongo.insert(review, "reviews");
-        return toReview(review);
+        long matched = collection("movies").updateOne(
+                and(eq("id", movieId), ne("reviews.userId", userId)),
+                Updates.push("reviews", review)).getMatchedCount();
+        if (matched == 0) {
+            throw new DataIntegrityViolationException("User " + userId + " already reviewed movie " + movieId);
+        }
+        return toReview(movieId, review);
     }
+
+    // ------------------------------------------------------------------ users
 
     @Override
     public Optional<UserAccount> findUser(int userId) {
-        return Optional.ofNullable(findById("users", userId)).map(MongoDataAccess::toAccount);
+        return Optional.ofNullable(userDocument(eq("id", userId))).map(MongoDataAccess::toAccount);
     }
 
     @Override
     public Optional<UserAccount> findUserByUsername(String username) {
-        return Optional.ofNullable(mongo.findOne(Query.query(where("username").is(username)), Document.class, "users"))
-                .map(MongoDataAccess::toAccount);
+        return Optional.ofNullable(userDocument(eq("username", username))).map(MongoDataAccess::toAccount);
+    }
+
+    private Document userDocument(Bson filter) {
+        return collection("users").find(filter)
+                .projection(Projections.exclude("watchlists", "userSubscriptions"))
+                .first();
     }
 
     @Override
     public boolean usernameExists(String username) {
-        return mongo.exists(Query.query(where("username").is(username)), "users");
+        return collection("users").countDocuments(eq("username", username)) > 0;
     }
 
     @Override
     public UserAccount createUser(String username, String passwordHash) {
         Date now = toDate(now());
-        Document user = new Document("id", nextId("users"))
+        Document user = new Document("id", nextId("users", "users", null))
                 .append("username", username)
                 .append("passwordHash", passwordHash)
                 .append("role", Role.USER.name())
                 .append("createdAt", now)
-                .append("updatedAt", now);
+                .append("updatedAt", now)
+                .append("watchlists", List.of())
+                .append("userSubscriptions", List.of());
+        // MongoTemplate turns a duplicate username (unique index) into
+        // DuplicateKeyException,
+        // which the service already handles as 409 Conflict.
         mongo.insert(user, "users");
         return toAccount(user);
     }
 
     @Override
     public UserAccount updateUser(int userId, String username, String passwordHash) {
-        mongo.updateFirst(Query.query(where("id").is(userId)), new Update()
-                .set("username", username)
-                .set("passwordHash", passwordHash)
-                .set("updatedAt", toDate(now())), "users");
+        // MongoTemplate is used here so a duplicate username becomes
+        // DuplicateKeyException (409).
+        mongo.updateFirst(Query.query(where("id").is(userId)),
+                new Update()
+                        .set("username", username)
+                        .set("passwordHash", passwordHash)
+                        .set("updatedAt", toDate(now())),
+                "users");
         return findUser(userId).orElseThrow();
     }
 
     @Override
     public boolean deleteUser(int userId) {
-        if (!existsById("users", userId)) {
+        if (collection("users").countDocuments(eq("id", userId)) == 0) {
             return false;
         }
-        Set<Integer> id = Set.of(userId);
-        deleteWhere("movieWatchlists", "watchlistId", ints("watchlists", where("userId").is(userId), "id"));
-        deleteWhere("watchlists", "userId", id);
-        deleteWhere("reviews", "userId", id);
-        deleteWhere("userSubscriptions", "userId", id);
-        deleteWhere("users", "id", id);
+        collection("movies").updateMany(eq("reviews.userId", userId),
+                Updates.pull("reviews", new Document("userId", userId)));
+        collection("users").deleteOne(eq("id", userId));
         return true;
     }
 
     @Override
     public List<SubscriptionPlanDto> findPlans() {
-        return mongo.find(new Query().with(Sort.by("id")), Document.class, "subscriptionPlans")
-                .stream().map(MongoDataAccess::toPlan).toList();
+        return collection("subscriptionPlans").find()
+                .sort(Sorts.ascending("id"))
+                .map(MongoDataAccess::toPlan)
+                .into(new ArrayList<>());
     }
 
     @Override
@@ -297,107 +377,129 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
 
     @Override
     public UserSubscriptionDto createSubscription(int userId, int planId, LocalDateTime startedAt,
-                                                  LocalDateTime expiresAt, SubscriptionStatus status) {
-        Document subscription = new Document("id", nextId("userSubscriptions"))
-                .append("userId", userId)
+            LocalDateTime expiresAt, SubscriptionStatus status) {
+        Document subscription = new Document("id", nextId("userSubscriptions", "users", "userSubscriptions"))
                 .append("planId", planId)
                 .append("startedAt", toDate(startedAt))
                 .append("expiresAt", toDate(expiresAt))
                 .append("status", status.name())
                 .append("createdAt", toDate(now()));
-        mongo.insert(subscription, "userSubscriptions");
-        return toSubscriptions(List.of(subscription)).get(0);
+        collection("users").updateOne(eq("id", userId), Updates.push("userSubscriptions", subscription));
+        return toSubscriptions(userId, List.of(subscription)).get(0);
     }
 
     @Override
     public List<UserSubscriptionDto> findSubscriptions(int userId, SubscriptionStatus status) {
-        Criteria criteria = where("userId").is(userId);
-        if (status != null) {
-            criteria = criteria.and("status").is(status.name());
-        }
-        Query query = Query.query(criteria).with(Sort.by(Sort.Direction.DESC, "startedAt", "id"));
-        return toSubscriptions(mongo.find(query, Document.class, "userSubscriptions"));
+        Bson filter = status == null ? new Document() : eq("status", status.name());
+        return toSubscriptions(userId, subscriptionsOf(userId, filter));
     }
 
     @Override
     public Optional<UserSubscriptionDto> findSubscription(int userId, int subscriptionId) {
-        Query query = Query.query(where("id").is(subscriptionId).and("userId").is(userId));
-        return toSubscriptions(mongo.find(query, Document.class, "userSubscriptions")).stream().findFirst();
+        return toSubscriptions(userId, subscriptionsOf(userId, eq("id", subscriptionId))).stream().findFirst();
     }
 
-    @Override
-    public Optional<Integer> findWatchlistOwnerId(int watchlistId) {
-        return Optional.ofNullable(findById("watchlists", watchlistId)).map(w -> intOf(w, "userId"));
+    /**
+     * Unwinds the user's embedded subscriptions so they can be filtered and sorted
+     * like documents.
+     */
+    private List<Document> subscriptionsOf(int userId, Bson filter) {
+        return collection("users").aggregate(List.of(
+                Aggregates.match(eq("id", userId)),
+                Aggregates.unwind("$userSubscriptions"),
+                Aggregates.replaceRoot("$userSubscriptions"),
+                Aggregates.match(filter),
+                Aggregates.sort(Sorts.descending("startedAt", "id")))).into(new ArrayList<>());
     }
 
-    @Override
-    public boolean watchlistContains(int watchlistId, int movieId) {
-        return mongo.exists(watchlistEntry(watchlistId, movieId), "movieWatchlists");
-    }
-
-    @Override
-    public WatchlistMovieResponse addMovieToWatchlist(int watchlistId, int movieId) {
-        Document entry = new Document("watchlistId", watchlistId)
-                .append("movieId", movieId)
-                .append("addedAt", toDate(now()));
-        mongo.insert(entry, "movieWatchlists");
-        return new WatchlistMovieResponse(watchlistId, movieId, timeOf(entry, "addedAt"));
-    }
-
-    @Override
-    public boolean removeMovieFromWatchlist(int watchlistId, int movieId) {
-        return mongo.remove(watchlistEntry(watchlistId, movieId), "movieWatchlists").getDeletedCount() > 0;
-    }
-
-    private static Query watchlistEntry(int watchlistId, int movieId) {
-        return Query.query(where("watchlistId").is(watchlistId).and("movieId").is(movieId));
-    }
-
-    private List<UserSubscriptionDto> toSubscriptions(List<Document> subscriptions) {
+    private List<UserSubscriptionDto> toSubscriptions(int userId, List<Document> subscriptions) {
+        // Plans are a separate collection (referenced by planId), so price etc. is
+        // stored once.
         Set<Integer> planIds = subscriptions.stream().map(s -> intOf(s, "planId")).collect(Collectors.toSet());
-        Map<Integer, SubscriptionPlanDto> plans = mongo
-                .find(Query.query(where("id").in(planIds)), Document.class, "subscriptionPlans").stream()
+        Map<Integer, SubscriptionPlanDto> plans = collection("subscriptionPlans").find(in("id", planIds))
                 .map(MongoDataAccess::toPlan)
+                .into(new ArrayList<>()).stream()
                 .collect(Collectors.toMap(SubscriptionPlanDto::getId, Function.identity()));
         return subscriptions.stream()
-                .map(s -> new UserSubscriptionDto(intOf(s, "id"), intOf(s, "userId"), intOf(s, "planId"),
+                .map(s -> new UserSubscriptionDto(intOf(s, "id"), userId, intOf(s, "planId"),
                         timeOf(s, "startedAt"), timeOf(s, "expiresAt"),
                         SubscriptionStatus.valueOf(s.getString("status")), timeOf(s, "createdAt"),
                         plans.get(intOf(s, "planId"))))
                 .toList();
     }
 
-    private int nextId(String collection) {
-        Document top = mongo.findOne(new Query().with(Sort.by(Sort.Direction.DESC, "id")).limit(1),
-                Document.class, collection);
-        int currentMax = top == null ? 0 : intOf(top, "id");
-        Query counter = Query.query(where("_id").is(collection));
-        mongo.upsert(counter, new Update().max("seq", currentMax), "counters");
-        Document next = mongo.findAndModify(counter, new Update().inc("seq", 1),
-                FindAndModifyOptions.options().returnNew(true), Document.class, "counters");
+    @Override
+    public Optional<Integer> findWatchlistOwnerId(int watchlistId) {
+        // The owner is simply the user document that contains the watchlist.
+        Document owner = collection("users").find(eq("watchlists.id", watchlistId))
+                .projection(Projections.include("id"))
+                .first();
+        return Optional.ofNullable(owner).map(u -> intOf(u, "id"));
+    }
+
+    @Override
+    public boolean watchlistContains(int watchlistId, int movieId) {
+        return collection("users").countDocuments(
+                elemMatch("watchlists", and(eq("id", watchlistId), eq("movies.movieId", movieId)))) > 0;
+    }
+
+    @Override
+    public WatchlistMovieResponse addMovieToWatchlist(int watchlistId, int movieId) {
+        Date addedAt = toDate(now());
+        long matched = collection("users").updateOne(
+                elemMatch("watchlists", and(eq("id", watchlistId), ne("movies.movieId", movieId))),
+                Updates.push("watchlists.$[w].movies", new Document("movieId", movieId).append("addedAt", addedAt)),
+                new UpdateOptions().arrayFilters(List.of(eq("w.id", watchlistId)))).getMatchedCount();
+        if (matched == 0) {
+            throw new DataIntegrityViolationException("Movie " + movieId + " is already in watchlist " + watchlistId);
+        }
+        return new WatchlistMovieResponse(watchlistId, movieId, toLocal(addedAt));
+    }
+
+    @Override
+    public boolean removeMovieFromWatchlist(int watchlistId, int movieId) {
+        return collection("users").updateOne(
+                eq("watchlists.id", watchlistId),
+                Updates.pull("watchlists.$[w].movies", new Document("movieId", movieId)),
+                new UpdateOptions().arrayFilters(List.of(eq("w.id", watchlistId)))).getModifiedCount() > 0;
+    }
+
+    private int nextId(String sequence, String collectionName, String arrayField) {
+        MongoCollection<Document> counters = collection("counters");
+        FindOneAndUpdateOptions returnNew = new FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER);
+        Document next = counters.findOneAndUpdate(eq("_id", sequence), Updates.inc("seq", 1), returnNew);
+        if (next == null) {
+            int currentMax = maxId(collectionName, arrayField);
+            counters.updateOne(eq("_id", sequence), Updates.max("seq", currentMax), new UpdateOptions().upsert(true));
+            next = counters.findOneAndUpdate(eq("_id", sequence), Updates.inc("seq", 1), returnNew);
+        }
         return intOf(next, "seq");
     }
 
-    private Document findById(String collection, int id) {
-        return mongo.findOne(Query.query(where("id").is(id)), Document.class, collection);
-    }
-
-    private boolean existsById(String collection, int id) {
-        return mongo.exists(Query.query(where("id").is(id)), collection);
-    }
-
-    private Set<Integer> ints(String collection, Criteria criteria, String field) {
-        Query query = Query.query(criteria);
-        query.fields().include(field);
-        return mongo.find(query, Document.class, collection).stream()
-                .map(doc -> intOf(doc, field))
-                .collect(Collectors.toSet());
-    }
-
-    private void deleteWhere(String collection, String field, Collection<Integer> values) {
-        if (!values.isEmpty()) {
-            mongo.remove(Query.query(where(field).in(values)), collection);
+    private int maxId(String collectionName, String arrayField) {
+        List<Bson> pipeline = new ArrayList<>();
+        String idPath = "$id";
+        if (arrayField != null) {
+            pipeline.add(Aggregates.unwind("$" + arrayField));
+            idPath = "$" + arrayField + ".id";
         }
+        pipeline.add(Aggregates.group(null, Accumulators.max("max", idPath)));
+        Document result = collection(collectionName).aggregate(pipeline).first();
+        Integer max = result == null ? null : intOf(result, "max");
+        return max == null ? 0 : max;
+    }
+
+    private MongoCollection<Document> collection(String name) {
+        return mongo.getCollection(name);
+    }
+
+    private Document findById(String collectionName, int id) {
+        return collection(collectionName).find(eq("id", id)).first();
+    }
+
+    private static List<Document> embedded(Document parent, String field) {
+        List<Document> list = parent.getList(field, Document.class);
+        return list == null ? List.of() : list;
     }
 
     private static Integer intOf(Document doc, String field) {
@@ -406,7 +508,10 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
     }
 
     private static LocalDateTime timeOf(Document doc, String field) {
-        Date date = doc.getDate(field);
+        return toLocal(doc.getDate(field));
+    }
+
+    private static LocalDateTime toLocal(Date date) {
         return date == null ? null : LocalDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC);
     }
 
@@ -427,11 +532,12 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
     }
 
     private static MovieSummary toSummary(Document m) {
-        return new MovieSummary(intOf(m, "id"), m.getString("title"), intOf(m, "releaseYear"), m.getString("posterUrl"));
+        return new MovieSummary(intOf(m, "id"), m.getString("title"), intOf(m, "releaseYear"),
+                m.getString("posterUrl"));
     }
 
     private static MovieDetails toDetails(Document m, List<Person> actors, List<Person> creators,
-                                          List<Genre> genres) {
+            List<Genre> genres) {
         return new MovieDetails(intOf(m, "id"), m.getString("title"), intOf(m, "releaseYear"),
                 m.getString("description"), m.getString("posterUrl"), m.getString("trailerUrl"),
                 intOf(m, "durationMinutes"), actors, creators, genres);
@@ -441,8 +547,8 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
         return new Person(intOf(p, "id"), p.getString("name"), p.getString("imageUrl"));
     }
 
-    private static ReviewResponse toReview(Document r) {
-        return new ReviewResponse(intOf(r, "id"), intOf(r, "movieId"), intOf(r, "userId"), intOf(r, "rating"),
+    private static ReviewResponse toReview(int movieId, Document r) {
+        return new ReviewResponse(intOf(r, "id"), movieId, intOf(r, "userId"), intOf(r, "rating"),
                 r.getString("text"), timeOf(r, "createdAt"), timeOf(r, "updatedAt"));
     }
 
