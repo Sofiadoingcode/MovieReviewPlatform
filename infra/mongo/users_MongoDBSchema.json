@@ -49,6 +49,9 @@
                 "properties": {
                   "movieId": {
                     "bsonType": "int"
+                  },
+                  "addedAt": {
+                    "bsonType": "date"
                   }
                 }
               }

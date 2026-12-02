@@ -44,8 +44,7 @@ public final class PostgresToMongoMigration {
             table("creators", "creators", "id name image_url created_at updated_at", "id"),
             table("genres", "genres", "id name", "id"),
             table("subscription_plans", "subscriptionPlans",
-                    "id name price duration_days created_at updated_at", "id")
-    );
+                    "id name price duration_days created_at updated_at", "id"));
 
     private PostgresToMongoMigration() {
     }
@@ -83,7 +82,7 @@ public final class PostgresToMongoMigration {
 
         try (Connection source = DriverManager.getConnection(requiredEnvironment("DB_URL"),
                 requiredEnvironment("DB_USER"), requiredEnvironment("DB_PASSWORD"));
-             MongoClient client = MongoClients.create(settings)) {
+                MongoClient client = MongoClients.create(settings)) {
             source.setReadOnly(true);
             source.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
             source.setAutoCommit(false);
@@ -133,33 +132,37 @@ public final class PostgresToMongoMigration {
                         .put(result.getString(2), result.getString(3));
             }
         }
-        
+
         List<String> expectedTables = List.of("users", "movies", "actors", "creators", "genres",
                 "subscription_plans", "reviews", "watchlists", "movie_watchlists",
                 "movie_actors", "movie_creators", "movie_genres", "user_subscriptions");
-        
+
         Set<String> missingTables = new java.util.HashSet<>(expectedTables);
         missingTables.removeAll(actual.keySet());
         if (!missingTables.isEmpty()) {
             throw new IllegalStateException("Missing PostgreSQL tables: " + missingTables);
         }
-        
+
         Map<String, List<String>> expectedColumns = Map.ofEntries(
                 Map.entry("users", List.of("id", "username", "password_hash", "role", "created_at", "updated_at")),
-                Map.entry("movies", List.of("id", "title", "release_year", "description", "poster_url", "trailer_url", "duration_minutes", "created_at", "updated_at")),
+                Map.entry("movies",
+                        List.of("id", "title", "release_year", "description", "poster_url", "trailer_url",
+                                "duration_minutes", "created_at", "updated_at")),
                 Map.entry("actors", List.of("id", "name", "image_url", "created_at", "updated_at")),
                 Map.entry("creators", List.of("id", "name", "image_url", "created_at", "updated_at")),
                 Map.entry("genres", List.of("id", "name")),
-                Map.entry("subscription_plans", List.of("id", "name", "price", "duration_days", "created_at", "updated_at")),
-                Map.entry("reviews", List.of("id", "user_id", "movie_id", "rating", "text", "created_at", "updated_at")),
+                Map.entry("subscription_plans",
+                        List.of("id", "name", "price", "duration_days", "created_at", "updated_at")),
+                Map.entry("reviews",
+                        List.of("id", "user_id", "movie_id", "rating", "text", "created_at", "updated_at")),
                 Map.entry("watchlists", List.of("id", "user_id", "name", "created_at", "updated_at")),
                 Map.entry("movie_watchlists", List.of("watchlist_id", "movie_id", "added_at")),
                 Map.entry("movie_actors", List.of("movie_id", "actor_id")),
                 Map.entry("movie_creators", List.of("movie_id", "creator_id")),
                 Map.entry("movie_genres", List.of("movie_id", "genre_id")),
-                Map.entry("user_subscriptions", List.of("id", "user_id", "plan_id", "started_at", "expires_at", "status", "created_at"))
-        );
-        
+                Map.entry("user_subscriptions",
+                        List.of("id", "user_id", "plan_id", "started_at", "expires_at", "status", "created_at")));
+
         for (Map.Entry<String, List<String>> entry : expectedColumns.entrySet()) {
             String tableName = entry.getKey();
             Set<String> expected = new java.util.HashSet<>(entry.getValue());
@@ -185,10 +188,10 @@ public final class PostgresToMongoMigration {
             case "users" -> migrateUsersWithEmbeddedData(source, collection, table);
             default -> migrateSimpleTable(source, collection, table);
         };
-        
+
         long sourceCount;
         try (Statement statement = source.createStatement();
-             ResultSet result = statement.executeQuery("SELECT count(*) FROM moviereview." + table.sqlName())) {
+                ResultSet result = statement.executeQuery("SELECT count(*) FROM moviereview." + table.sqlName())) {
             result.next();
             sourceCount = result.getLong(1);
         }
@@ -204,16 +207,18 @@ public final class PostgresToMongoMigration {
             throws Exception {
         String query = "SELECT " + String.join(", ", table.columns()) + " FROM moviereview." + table.sqlName()
                 + " ORDER BY " + String.join(", ", table.keys());
-        return processBatch(source, collection, query, table, (doc, row) -> {});
+        return processBatch(source, collection, query, table, (doc, row) -> {
+        });
     }
 
-    private static long migrateMoviesWithEmbeddedData(Connection source, MongoCollection<Document> collection, Table table)
+    private static long migrateMoviesWithEmbeddedData(Connection source, MongoCollection<Document> collection,
+            Table table)
             throws Exception {
         Map<Integer, List<Document>> movieReviews = loadMovieReviews(source);
         Map<Integer, List<Document>> movieCreators = loadMovieCreators(source);
         Map<Integer, List<Document>> movieActors = loadMovieActors(source);
         Map<Integer, List<Document>> movieGenres = loadMovieGenres(source);
-        
+
         String query = "SELECT " + String.join(", ", table.columns()) + " FROM moviereview.movies ORDER BY id";
         return processBatch(source, collection, query, table, (doc, row) -> {
             int movieId = row.getInt("id");
@@ -232,11 +237,12 @@ public final class PostgresToMongoMigration {
         });
     }
 
-    private static long migrateUsersWithEmbeddedData(Connection source, MongoCollection<Document> collection, Table table)
+    private static long migrateUsersWithEmbeddedData(Connection source, MongoCollection<Document> collection,
+            Table table)
             throws Exception {
         Map<Integer, List<Document>> userWatchlists = loadUserWatchlists(source);
         Map<Integer, List<Document>> userSubscriptions = loadUserSubscriptions(source);
-        
+
         String query = "SELECT " + String.join(", ", table.columns()) + " FROM moviereview.users ORDER BY id";
         return processBatch(source, collection, query, table, (doc, row) -> {
             int userId = row.getInt("id");
@@ -254,7 +260,8 @@ public final class PostgresToMongoMigration {
         void enrich(Document doc, ResultSet row) throws Exception;
     }
 
-    private static long processBatch(Connection source, MongoCollection<Document> collection, String query, Table table, DocumentEnricher enricher) throws Exception {
+    private static long processBatch(Connection source, MongoCollection<Document> collection, String query, Table table,
+            DocumentEnricher enricher) throws Exception {
         long count = 0;
         try (PreparedStatement statement = source.prepareStatement(query)) {
             statement.setFetchSize(BATCH_SIZE);
@@ -281,15 +288,16 @@ public final class PostgresToMongoMigration {
 
     private static Map<Integer, List<Document>> loadMovieReviews(Connection source) throws Exception {
         Map<Integer, List<Document>> result = new HashMap<>();
-        String query = "SELECT movie_id, user_id, rating, text, created_at, updated_at FROM moviereview.reviews ORDER BY movie_id, id";
+        String query = "SELECT id, movie_id, user_id, rating, text, created_at, updated_at FROM moviereview.reviews ORDER BY movie_id, id";
         try (Statement statement = source.createStatement(); ResultSet rows = statement.executeQuery(query)) {
             while (rows.next()) {
                 int movieId = rows.getInt("movie_id");
                 Document review = new Document()
+                        .append("id", rows.getInt("id"))
                         .append("userId", rows.getInt("user_id"))
                         .append("rating", rows.getInt("rating"))
                         .append("text", rows.getObject("text"));
-                
+
                 LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
                 LocalDateTime updatedAt = rows.getObject("updated_at", LocalDateTime.class);
                 if (createdAt != null) {
@@ -298,7 +306,7 @@ public final class PostgresToMongoMigration {
                 if (updatedAt != null) {
                     review.append("updatedAt", Date.from(updatedAt.toInstant(ZoneOffset.UTC)));
                 }
-                
+
                 result.computeIfAbsent(movieId, k -> new ArrayList<>()).add(review);
             }
         }
@@ -319,7 +327,7 @@ public final class PostgresToMongoMigration {
                         .append("creatorId", rows.getInt("id"))
                         .append("name", rows.getObject("name"))
                         .append("imageUrl", rows.getObject("image_url"));
-                
+
                 LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
                 LocalDateTime updatedAt = rows.getObject("updated_at", LocalDateTime.class);
                 if (createdAt != null) {
@@ -328,7 +336,7 @@ public final class PostgresToMongoMigration {
                 if (updatedAt != null) {
                     creator.append("updatedAt", Date.from(updatedAt.toInstant(ZoneOffset.UTC)));
                 }
-                
+
                 result.computeIfAbsent(movieId, k -> new ArrayList<>()).add(creator);
             }
         }
@@ -349,7 +357,7 @@ public final class PostgresToMongoMigration {
                         .append("actorId", rows.getInt("id"))
                         .append("name", rows.getObject("name"))
                         .append("imageUrl", rows.getObject("image_url"));
-                
+
                 LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
                 LocalDateTime updatedAt = rows.getObject("updated_at", LocalDateTime.class);
                 if (createdAt != null) {
@@ -358,7 +366,7 @@ public final class PostgresToMongoMigration {
                 if (updatedAt != null) {
                     actor.append("updatedAt", Date.from(updatedAt.toInstant(ZoneOffset.UTC)));
                 }
-                
+
                 result.computeIfAbsent(movieId, k -> new ArrayList<>()).add(actor);
             }
         }
@@ -378,7 +386,7 @@ public final class PostgresToMongoMigration {
                 Document genre = new Document()
                         .append("genreId", rows.getInt("id"))
                         .append("name", rows.getObject("name"));
-                
+
                 result.computeIfAbsent(movieId, k -> new ArrayList<>()).add(genre);
             }
         }
@@ -387,17 +395,21 @@ public final class PostgresToMongoMigration {
 
     private static Map<Integer, List<Document>> loadUserWatchlists(Connection source) throws Exception {
         Map<Integer, List<Document>> result = new HashMap<>();
-        
+
         Map<Integer, List<Document>> watchlistMovies = new HashMap<>();
         String movieQuery = "SELECT watchlist_id, movie_id FROM moviereview.movie_watchlists ORDER BY watchlist_id, movie_id";
         try (Statement stmt = source.createStatement(); ResultSet rows = stmt.executeQuery(movieQuery)) {
             while (rows.next()) {
                 int watchlistId = rows.getInt("watchlist_id");
-                watchlistMovies.computeIfAbsent(watchlistId, k -> new ArrayList<>())
-                        .add(new Document("movieId", rows.getInt("movie_id")));
+                Document entry = new Document("movieId", rows.getInt("movie_id"));
+                LocalDateTime addedAt = rows.getObject("added_at", LocalDateTime.class);
+                if (addedAt != null) {
+                    entry.append("addedAt", Date.from(addedAt.toInstant(ZoneOffset.UTC)));
+                }
+                watchlistMovies.computeIfAbsent(watchlistId, k -> new ArrayList<>()).add(entry);
             }
         }
-        
+
         String query = """
                 SELECT w.user_id, w.id, w.name, w.created_at, w.updated_at
                 FROM moviereview.watchlists w
@@ -406,11 +418,11 @@ public final class PostgresToMongoMigration {
             while (rows.next()) {
                 int userId = rows.getInt("user_id");
                 int watchlistId = rows.getInt("id");
-                
+
                 Document watchlist = new Document()
                         .append("id", watchlistId)
                         .append("name", rows.getObject("name"));
-                
+
                 LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
                 LocalDateTime updatedAt = rows.getObject("updated_at", LocalDateTime.class);
                 if (createdAt != null) {
@@ -419,9 +431,9 @@ public final class PostgresToMongoMigration {
                 if (updatedAt != null) {
                     watchlist.append("updatedAt", Date.from(updatedAt.toInstant(ZoneOffset.UTC)));
                 }
-                
+
                 watchlist.append("movies", watchlistMovies.getOrDefault(watchlistId, new ArrayList<>()));
-                
+
                 result.computeIfAbsent(userId, k -> new ArrayList<>()).add(watchlist);
             }
         }
@@ -441,11 +453,11 @@ public final class PostgresToMongoMigration {
                         .append("id", rows.getInt("id"))
                         .append("planId", rows.getInt("plan_id"))
                         .append("status", rows.getObject("status"));
-                
+
                 LocalDateTime startedAt = rows.getObject("started_at", LocalDateTime.class);
                 LocalDateTime expiresAt = rows.getObject("expires_at", LocalDateTime.class);
                 LocalDateTime createdAt = rows.getObject("created_at", LocalDateTime.class);
-                
+
                 if (startedAt != null) {
                     subscription.append("startedAt", Date.from(startedAt.toInstant(ZoneOffset.UTC)));
                 }
@@ -455,7 +467,7 @@ public final class PostgresToMongoMigration {
                 if (createdAt != null) {
                     subscription.append("createdAt", Date.from(createdAt.toInstant(ZoneOffset.UTC)));
                 }
-                
+
                 result.computeIfAbsent(userId, k -> new ArrayList<>()).add(subscription);
             }
         }

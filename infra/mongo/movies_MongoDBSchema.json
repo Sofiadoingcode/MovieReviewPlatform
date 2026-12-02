@@ -13,34 +13,19 @@
         "bsonType": "string"
       },
       "releaseYear": {
-        "bsonType": [
-          "int",
-          "null"
-        ]
+        "bsonType": ["int", "null"]
       },
       "description": {
-        "bsonType": [
-          "string",
-          "null"
-        ]
+        "bsonType": ["string", "null"]
       },
       "posterUrl": {
-        "bsonType": [
-          "string",
-          "null"
-        ]
+        "bsonType": ["string", "null"]
       },
       "trailerUrl": {
-        "bsonType": [
-          "string",
-          "null"
-        ]
+        "bsonType": ["string", "null"]
       },
       "durationMinutes": {
-        "bsonType": [
-          "int",
-          "null"
-        ]
+        "bsonType": ["int", "null"]
       },
       "createdAt": {
         "bsonType": "date"
@@ -53,6 +38,9 @@
         "items": {
           "bsonType": "object",
           "properties": {
+            "id": {
+              "bsonType": "int"
+            },
             "userId": {
               "bsonType": "int"
             },
@@ -60,10 +48,7 @@
               "bsonType": "int"
             },
             "text": {
-              "bsonType": [
-                "string",
-                "null"
-              ]
+              "bsonType": ["string", "null"]
             },
             "createdAt": {
               "bsonType": "date"
@@ -86,10 +71,7 @@
               "bsonType": "string"
             },
             "imageUrl": {
-              "bsonType": [
-                "string",
-                "null"
-              ]
+              "bsonType": ["string", "null"]
             },
             "createdAt": {
               "bsonType": "date"
@@ -112,10 +94,7 @@
               "bsonType": "string"
             },
             "imageUrl": {
-              "bsonType": [
-                "string",
-                "null"
-              ]
+              "bsonType": ["string", "null"]
             },
             "createdAt": {
               "bsonType": "date"
