@@ -1,62 +1,44 @@
 # MovieReviewPlatform
 
-A Spring Boot backend for browsing, reviewing and rating movies. The same API runs on three databases: PostgreSQL, MongoDB and Neo4j. AI summaries are generated through the OpenCode API and stored in each database.
+A Spring Boot API for movies and reviews. It runs on PostgreSQL, MongoDB and Neo4j, and generates AI summaries through the OpenCode API.
 
-## Layout
+Full setup steps: [docs/setup.md](docs/setup.md).
 
-- `src/` — Spring Boot application (controllers, services, data access, migrations)
-- `infra/db/init/` — PostgreSQL schema, seed data, procedures, views, roles
-- `infra/docker/` — Docker Compose file for the local stack
-- `infra/mongo/` — MongoDB validation schemas
-- `infra/spec.yaml` — OpenAPI specification
-- `scripts/` — database dump and load scripts
-- `dumps/` — database dump files
-- `docs/` — setup notes and report material
-- `Dockerfile`, `justfile` — image build and task runner
+## Quick start
 
-## Setup
-
-Requirements: JDK 17, Docker with Compose v2, `just`, and an OpenCode API key.
-
-1. Copy `.env.example` to `.env` and fill it in. Do not commit `.env`.
-2. Start the stack:
-
-   ```bash
-   just local
-   ```
-
-   The API is at http://localhost:8080. The first start creates the PostgreSQL schema and seed data, then copies it into MongoDB and Neo4j.
-
-3. Log in with `admin` or `user` (password `moviereview-dev`) to get a token from `POST /api/postgres/auth/login`. Only `admin` can create or delete movies.
+1. Copy `.env.example` to `.env` and fill it in.
+2. Run `just local`.
+3. Open http://localhost:8080. Log in as `admin` (password `moviereview-dev`).
 
 Stop with `just down`. Delete all local data with `just db-reset`.
 
-## Importing the databases from dumps
+## Migrating from PostgreSQL
 
-Load the dumps instead of re-running the migrations. Run these with the stack up:
+The migrations copy PostgreSQL data into MongoDB and Neo4j once. They never change PostgreSQL.
 
-| Database | Load | Dump file |
-|----------|------|-----------|
-| PostgreSQL | `bash scripts/postgres-load.sh` | `dumps/postgres/moviereview.sql` |
-| MongoDB | `bash scripts/mongo-load.sh` | `dumps/mongo/moviereview.archive` |
-| Neo4j | `bash scripts/neo4j-load.sh` | `dumps/neo4j/neo4j.dump` |
+```bash
+just migrate-mongo
+just migrate-graph
+```
 
-Loading replaces the current data. The Neo4j scripts stop and restart the Neo4j container.
+Each migration needs an empty destination. To run it again, empty the destination first: `just mongo-reset` for MongoDB, or `just db-reset` for everything.
 
-To create the dumps, use the matching `*-dump.sh` scripts.
+## Dumps
 
-## Database users
+Dump and load scripts live in `scripts/`. Dump files go in `dumps/`.
 
-| Role | Used by | Access |
-|------|---------|--------|
-| `postgres` | administration | full access |
-| `moviereview_app` | the API | read and write, no DDL |
-| `moviereview_readonly` | migrations | read only |
-| `moviereview_restricted` | reporting | catalog and reviews, but not user passwords, subscriptions or the audit log |
+| Database | Dump | Load |
+|----------|------|------|
+| PostgreSQL | `bash scripts/postgres-dump.sh` | `bash scripts/postgres-load.sh` |
+| MongoDB | `bash scripts/mongo-dump.sh` | `bash scripts/mongo-load.sh` |
+| Neo4j | `bash scripts/neo4j-dump.sh` | `bash scripts/neo4j-load.sh` |
 
-The passwords are for local development only.
+Loading replaces the current data.
 
-## Documentation
+## Layout
 
-- `docs/setup.md` — setup steps in more detail
-- `infra/spec.yaml` — API reference
+- `src/` — Spring Boot application
+- `infra/db/init/` — PostgreSQL schema, seed data, roles
+- `infra/docker/` — Docker Compose file
+- `infra/spec.yaml` — API specification
+- `scripts/`, `dumps/`, `docs/`
