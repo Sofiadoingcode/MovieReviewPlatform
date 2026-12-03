@@ -38,13 +38,18 @@ Each database is also reachable directly for exploration: PostgreSQL on `5432`
 MongoDB on `27017`, Neo4j on `7474` (http) and `7687` (bolt, `neo4j` / `mypassword`),
 and Ollama on `11434`.
 
-The table below describes what PostgreSQL runs on the **first** start (when the data
-volume is empty) through `/docker-entrypoint-initdb.d`:
+The whole `infra/db/init/` directory is mounted as `/docker-entrypoint-initdb.d`, so on
+the **first** start (when the data volume is empty) PostgreSQL runs every script in it,
+sorted by filename:
 
-| Order | File | What it does |
-|-------|------|--------------|
-| 1 | `infra/docker/init.sql` | Creates the `moviereview` schema, all tables, foreign keys and indexes |
-| 2 | `infra/docker/seed.sql` | Inserts sample users, movies, actors, creators, genres, reviews, watchlists and subscriptions |
+| File | What it does |
+|------|--------------|
+| `01-init.sql` | Creates the `moviereview` schema, all tables, foreign keys, indexes, roles and audit triggers |
+| `02`–`14` | Seed data: users, movies, actors, creators, genres, watchlists, reviews, subscriptions |
+| `15-expire-subscriptions.sql` | Nightly pg_cron job that expires overdue subscriptions |
+| `16-movie-ai-summaries.sql` | Table for the AI summaries (idempotent; a no-op on fresh volumes) |
+| `17-calculateRatingOnMovie.sql`, `18-trendingMoviesView.sql` | Stored function and trending view |
+| `19-movie-search-indexes.sql` | Trigram and review-list indexes for search |
 
 Check that the container is up and the scripts ran without errors:
 
@@ -73,16 +78,16 @@ jdbc:postgresql://localhost:5432/moviereview?currentSchema=moviereview
 The tables live in the `moviereview` schema, not `public`. Set the schema (as in the JDBC URL above) or qualify table names, e.g. `moviereview.movies`.
 
 The PostgreSQL setup also installs `calculateRatingOnMovie.sql`, `trendingMoviesView.sql`,
-`infra/docker/15-expire-subscriptions.sql`, and
-`infra/docker/16-movie-ai-summaries.sql` (the table behind the AI summary feature).
+`../infra/db/init/15-expire-subscriptions.sql`, and
+`../infra/db/init/16-movie-ai-summaries.sql` (the table behind the AI summary feature).
 For an existing PostgreSQL volume, apply these scripts as the database owner (they can be
 rerun without deleting data):
 
 ```bash
-docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < calculateRatingOnMovie.sql
-docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < trendingMoviesView.sql
-docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < infra/docker/15-expire-subscriptions.sql
-docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < infra/docker/16-movie-ai-summaries.sql
+docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < infra/db/init/17-calculateRatingOnMovie.sql
+docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < infra/db/init/18-trendingMoviesView.sql
+docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < infra/db/init/15-expire-subscriptions.sql
+docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < infra/db/init/16-movie-ai-summaries.sql
 ```
 
 In PowerShell, apply the last script with:
@@ -141,7 +146,7 @@ its changes.
 
 ### Database roles
 
-`init.sql` creates two login roles besides the `postgres` superuser (which owns the tables). The application never connects as a superuser.
+`01-init.sql` creates two login roles besides the `postgres` superuser (which owns the tables). The application never connects as a superuser.
 
 | Role | Privileges | Used by |
 |------|------------|---------|

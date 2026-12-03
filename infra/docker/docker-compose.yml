@@ -22,24 +22,7 @@ services:
       POSTGRES_DB: moviereview
     volumes:
       - pg_volume:/var/lib/postgresql
-      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./02-users.sql:/docker-entrypoint-initdb.d/02-users.sql:ro
-      - ./03-movies.sql:/docker-entrypoint-initdb.d/03-movies.sql:ro
-      - ./04-actors.sql:/docker-entrypoint-initdb.d/04-actors.sql:ro
-      - ./05-creators.sql:/docker-entrypoint-initdb.d/05-creators.sql:ro
-      - ./06-genres.sql:/docker-entrypoint-initdb.d/06-genres.sql:ro
-      - ./07-movie_actors.sql:/docker-entrypoint-initdb.d/07-movie_actors.sql:ro
-      - ./08-movie_creators.sql:/docker-entrypoint-initdb.d/08-movie_creators.sql:ro
-      - ./09-movie_genres.sql:/docker-entrypoint-initdb.d/09-movie_genres.sql:ro
-      - ./10-subscription_plans.sql:/docker-entrypoint-initdb.d/10-subscription_plans.sql:ro
-      - ./11-watchlists.sql:/docker-entrypoint-initdb.d/11-watchlists.sql:ro
-      - ./12-movie_watchlists.sql:/docker-entrypoint-initdb.d/12-movie_watchlists.sql:ro
-      - ./13-reviews.sql:/docker-entrypoint-initdb.d/13-reviews.sql:ro
-      - ./14-user_subscriptions.sql:/docker-entrypoint-initdb.d/14-user_subscriptions.sql:ro
-      - ../../calculateRatingOnMovie.sql:/docker-entrypoint-initdb.d/15-calculateRatingOnMovie.sql:ro
-      - ../../trendingMoviesView.sql:/docker-entrypoint-initdb.d/16-trendingMoviesView.sql:ro
-      - ./15-expire-subscriptions.sql:/docker-entrypoint-initdb.d/17-expire-subscriptions.sql:ro
-      - ./16-movie-ai-summaries.sql:/docker-entrypoint-initdb.d/18-movie-ai-summaries.sql:ro
+      - ../db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d moviereview"]
       interval: 5s
