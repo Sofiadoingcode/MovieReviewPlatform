@@ -6,6 +6,10 @@ import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
+import com.example.moviereviewplatform.dto.WatchlistResponse;
+import com.example.moviereviewplatform.dto.WatchlistDetailResponse;
+import com.example.moviereviewplatform.dto.WatchlistEntryResponse;
+import com.example.moviereviewplatform.dto.WatchlistSummaryResponse;
 import com.example.moviereviewplatform.entity.Role;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
 import java.math.BigDecimal;
@@ -391,6 +395,69 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
                 DELETE c
                 """, params("watchlistId", watchlistId, "movieId", movieId))
                 .consume().counters().relationshipsDeleted() > 0);
+    }
+
+    @Override
+    public boolean watchlistNameExists(int userId, String name) {
+        return exists("""
+                MATCH (:user {id: $userId})-[h:has_a]->(:watchlist {name: $name})
+                RETURN count(h) > 0 AS found
+                """, params("userId", userId, "name", name));
+    }
+
+    @Override
+    public WatchlistResponse createWatchlist(int userId, String name) {
+        // the NOT EXISTS guard makes the check and the create one transaction
+        return write(tx -> {
+            int id = nextId(tx, "watchlist");
+            Record r = tx.run("""
+                    MATCH (u:user {id: $userId})
+                    WHERE NOT EXISTS { (u)-[:has_a]->(:watchlist {name: $name}) }
+                    CREATE (u)-[:has_a]->(w:watchlist {id: $id, userId: $userId, name: $name,
+                                                       createdAt: $now, updatedAt: $now})
+                    RETURN w.createdAt AS createdAt
+                    """, params("userId", userId, "name", name, "id", id, "now", LocalDateTime.now()))
+                    .stream().findFirst()
+                    .orElseThrow(() -> new DataIntegrityViolationException(
+                            "User " + userId + " already has a watchlist named " + name));
+            return new WatchlistResponse(id, name, time(r.get("createdAt")));
+        });
+    }
+
+    @Override
+    public List<WatchlistSummaryResponse> findWatchlists(int userId) {
+        return read(tx -> tx.run("""
+                        MATCH (:user {id: $userId})-[:has_a]->(w:watchlist)
+                        OPTIONAL MATCH (w)-[c:contains_a]->(:movie)
+                        RETURN w, count(c) AS movieCount
+                        ORDER BY w.id
+                        """, params("userId", userId))
+                .list(r -> new WatchlistSummaryResponse(integer(r.get("w").get("id")),
+                        text(r.get("w").get("name")), time(r.get("w").get("createdAt")),
+                        r.get("movieCount").asInt())));
+    }
+
+    @Override
+    public Optional<WatchlistDetailResponse> findWatchlist(int watchlistId) {
+        return read(tx -> {
+            List<Record> rows = tx.run("""
+                    MATCH (w:watchlist {id: $id})
+                    OPTIONAL MATCH (w)-[c:contains_a]->(m:movie)
+                    RETURN w, m.id AS movieId, m.title AS title, c.addedAt AS addedAt
+                    ORDER BY c.addedAt, m.id
+                    """, params("id", watchlistId)).list();
+            if (rows.isEmpty()) {
+                return Optional.empty();
+            }
+            Value w = rows.get(0).get("w");
+            List<WatchlistEntryResponse> movies = rows.stream()
+                    .filter(r -> !r.get("movieId").isNull())
+                    .map(r -> new WatchlistEntryResponse(integer(r.get("movieId")), text(r.get("title")),
+                            time(r.get("addedAt"))))
+                    .toList();
+            return Optional.of(new WatchlistDetailResponse(integer(w.get("id")), text(w.get("name")),
+                    time(w.get("createdAt")), movies));
+        });
     }
 
     private static int nextId(TransactionContext tx, String name) {

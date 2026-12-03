@@ -6,6 +6,10 @@ import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
+import com.example.moviereviewplatform.dto.WatchlistResponse;
+import com.example.moviereviewplatform.dto.WatchlistDetailResponse;
+import com.example.moviereviewplatform.dto.WatchlistEntryResponse;
+import com.example.moviereviewplatform.dto.WatchlistSummaryResponse;
 import com.example.moviereviewplatform.entity.Actor;
 import com.example.moviereviewplatform.entity.Creator;
 import com.example.moviereviewplatform.entity.Movie;
@@ -353,6 +357,60 @@ public class PostgresDataAccess implements DataAccess {
                 .setParameter("watchlistId", watchlistId)
                 .setParameter("movieId", movieId)
                 .executeUpdate() > 0;
+    }
+
+    @Override
+    public boolean watchlistNameExists(int userId, String name) {
+        return em.createQuery("""
+                        select count(w) from Watchlist w
+                        where w.user.id = :userId and w.name = :name
+                        """, Long.class)
+                .setParameter("userId", userId)
+                .setParameter("name", name)
+                .getSingleResult() > 0;
+    }
+
+    @Override
+    @Transactional
+    public WatchlistResponse createWatchlist(int userId, String name) {
+        Watchlist watchlist = new Watchlist();
+        watchlist.setUser(em.getReference(User.class, userId));
+        watchlist.setName(name);
+        em.persist(watchlist);
+        em.flush(); 
+        return new WatchlistResponse(watchlist.getId(), watchlist.getName(), watchlist.getCreatedAt());
+    }
+
+    @Override
+    public List<WatchlistSummaryResponse> findWatchlists(int userId) {
+        return em.createQuery("""
+                        select w.id, w.name, w.createdAt, count(e.id.movieId) from Watchlist w
+                        left join w.movies e
+                        where w.user.id = :userId
+                        group by w.id, w.name, w.createdAt
+                        order by w.id
+                        """, Object[].class)
+                .setParameter("userId", userId)
+                .getResultList().stream()
+                .map(row -> new WatchlistSummaryResponse((Integer) row[0], (String) row[1],
+                        (LocalDateTime) row[2], ((Number) row[3]).intValue()))
+                .toList();
+    }
+
+    @Override
+    public Optional<WatchlistDetailResponse> findWatchlist(int watchlistId) {
+        return Optional.ofNullable(em.find(Watchlist.class, watchlistId)).map(w -> {
+            List<WatchlistEntryResponse> movies = em.createQuery("""
+                            select new com.example.moviereviewplatform.dto.WatchlistEntryResponse(
+                                e.movie.id, e.movie.title, e.addedAt)
+                            from WatchlistMovie e
+                            where e.watchlist.id = :watchlistId
+                            order by e.addedAt, e.movie.id
+                            """, WatchlistEntryResponse.class)
+                    .setParameter("watchlistId", watchlistId)
+                    .getResultList();
+            return new WatchlistDetailResponse(w.getId(), w.getName(), w.getCreatedAt(), movies);
+        });
     }
 
     private static MovieSummary toSummary(Movie movie) {

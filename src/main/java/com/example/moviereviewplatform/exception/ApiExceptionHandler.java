@@ -59,6 +59,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Movie is already in this watchlist");
     }
 
+    @ExceptionHandler(WatchlistNameTakenException.class)
+    public ProblemDetail handleWatchlistNameTaken() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "You already have a watchlist with this name");
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleConflict() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "The request conflicts with existing data");
