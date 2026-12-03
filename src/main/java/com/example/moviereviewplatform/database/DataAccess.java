@@ -6,6 +6,10 @@ import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
+import com.example.moviereviewplatform.dto.WatchlistResponse;
+import com.example.moviereviewplatform.dto.WatchlistDetailResponse;
+import com.example.moviereviewplatform.dto.WatchlistEntryResponse;
+import com.example.moviereviewplatform.dto.WatchlistSummaryResponse;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -78,6 +82,14 @@ public interface DataAccess {
     WatchlistMovieResponse addMovieToWatchlist(int watchlistId, int movieId);
 
     boolean removeMovieFromWatchlist(int watchlistId, int movieId);
+
+    boolean watchlistNameExists(int userId, String name);
+
+    WatchlistResponse createWatchlist(int userId, String name);
+
+    List<WatchlistSummaryResponse> findWatchlists(int userId);
+
+    Optional<WatchlistDetailResponse> findWatchlist(int watchlistId);
 
     static Map<DatabaseType, DataAccess> byType(List<DataAccess> all) {
         Map<DatabaseType, DataAccess> map = new EnumMap<>(DatabaseType.class);

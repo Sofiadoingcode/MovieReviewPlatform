@@ -6,6 +6,10 @@ import com.example.moviereviewplatform.dto.ReviewResponse;
 import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
+import com.example.moviereviewplatform.dto.WatchlistResponse;
+import com.example.moviereviewplatform.dto.WatchlistDetailResponse;
+import com.example.moviereviewplatform.dto.WatchlistEntryResponse;
+import com.example.moviereviewplatform.dto.WatchlistSummaryResponse;
 import com.example.moviereviewplatform.entity.Role;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
 import com.mongodb.client.MongoCollection;
@@ -27,6 +31,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -505,6 +510,70 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
                 eq("watchlists.id", watchlistId),
                 Updates.pull("watchlists.$[w].movies", new Document("movieId", movieId)),
                 new UpdateOptions().arrayFilters(List.of(eq("w.id", watchlistId)))).getModifiedCount() > 0;
+    }
+
+    @Override
+    public boolean watchlistNameExists(int userId, String name) {
+        return collection("users").countDocuments(and(eq("id", userId), eq("watchlists.name", name))) > 0;
+    }
+
+    @Override
+    public WatchlistResponse createWatchlist(int userId, String name) {
+        int id = nextId("watchlists", "users", "watchlists");
+        Date createdAt = toDate(now());
+        Document watchlist = new Document("id", id).append("name", name)
+                .append("createdAt", createdAt).append("updatedAt", createdAt)
+                .append("movies", List.of());
+        // the name filter makes the check and the push one atomic step
+        long matched = collection("users").updateOne(
+                and(eq("id", userId), ne("watchlists.name", name)),
+                Updates.push("watchlists", watchlist)).getMatchedCount();
+        if (matched == 0) {
+            throw new DataIntegrityViolationException("User " + userId + " already has a watchlist named " + name);
+        }
+        return new WatchlistResponse(id, name, toLocal(createdAt));
+    }
+
+    @Override
+    public List<WatchlistSummaryResponse> findWatchlists(int userId) {
+        Document user = collection("users").find(eq("id", userId))
+                .projection(Projections.include("watchlists"))
+                .first();
+        return watchlistsOf(user).stream()
+                .map(w -> new WatchlistSummaryResponse(intOf(w, "id"), w.getString("name"),
+                        timeOf(w, "createdAt"), w.getList("movies", Document.class, List.of()).size()))
+                .sorted(Comparator.comparing(WatchlistSummaryResponse::id))
+                .toList();
+    }
+
+    @Override
+    public Optional<WatchlistDetailResponse> findWatchlist(int watchlistId) {
+        Document user = collection("users").find(eq("watchlists.id", watchlistId))
+                .projection(Projections.include("watchlists"))
+                .first();
+        return watchlistsOf(user).stream()
+                .filter(w -> Integer.valueOf(watchlistId).equals(intOf(w, "id")))
+                .findFirst()
+                .map(w -> {
+                    List<Document> entries = w.getList("movies", Document.class, List.of());
+                    Map<Integer, String> titles = new HashMap<>();
+                    collection("movies").find(in("id", entries.stream().map(e -> intOf(e, "movieId")).toList()))
+                            .projection(Projections.include("id", "title"))
+                            .forEach(m -> titles.put(intOf(m, "id"), m.getString("title")));
+                    List<WatchlistEntryResponse> movies = entries.stream()
+                            .map(e -> new WatchlistEntryResponse(intOf(e, "movieId"),
+                                    titles.get(intOf(e, "movieId")), timeOf(e, "addedAt")))
+                            .sorted(Comparator.comparing(WatchlistEntryResponse::addedAt,
+                                            Comparator.nullsLast(Comparator.naturalOrder()))
+                                    .thenComparing(WatchlistEntryResponse::movieId))
+                            .toList();
+                    return new WatchlistDetailResponse(intOf(w, "id"), w.getString("name"),
+                            timeOf(w, "createdAt"), movies);
+                });
+    }
+
+    private static List<Document> watchlistsOf(Document user) {
+        return user == null ? List.of() : user.getList("watchlists", Document.class, List.of());
     }
 
     private int nextId(String sequence, String collectionName, String arrayField) {
