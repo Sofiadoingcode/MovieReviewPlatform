@@ -53,14 +53,30 @@ jdbc:postgresql://localhost:5432/moviereview?currentSchema=moviereview
 
 The tables live in the `moviereview` schema, not `public`. Set the schema (as in the JDBC URL above) or qualify table names, e.g. `moviereview.movies`.
 
-The PostgreSQL setup also installs `calculateRatingOnMovie.sql` and `trendingMoviesView.sql`.
+The PostgreSQL setup also installs `calculateRatingOnMovie.sql`, `trendingMoviesView.sql`,
+and `infra/docker/15-expire-subscriptions.sql`.
 For an existing PostgreSQL volume, apply these scripts as the database owner (they can be
 rerun without deleting data):
 
 ```bash
 docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < calculateRatingOnMovie.sql
 docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < trendingMoviesView.sql
+docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < infra/docker/15-expire-subscriptions.sql
 ```
+
+In PowerShell, apply the last script with:
+
+```powershell
+Get-Content -Raw infra\docker\15-expire-subscriptions.sql | docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview
+```
+
+The last script installs the `moviereview.expire_subscriptions()` procedure and updates
+the nightly pg_cron job without immediately changing subscription data. The database
+owner can also run `CALL moviereview.expire_subscriptions();` manually to expire
+overdue active PostgreSQL subscriptions. It does not update MongoDB or Neo4j.
+
+The Neo4j migration copies application data from PostgreSQL; PostgreSQL's `audit_log`
+is intentionally not copied and may be empty or populated.
 
 Run these commands from the repository root. Once installed, the authenticated API exposes:
 
@@ -79,11 +95,23 @@ database initialized with the schema and these scripts, then run
 `mvnw.cmd -Dtest=PostgresMovieStatisticsControllerTest test` on Windows. The test data is
 rolled back, but the test expects no existing watchlist entries.
 
+To test the subscription procedure, set `PROCEDURE_TEST_DB_URL`,
+`PROCEDURE_TEST_DB_USER`, and `PROCEDURE_TEST_DB_PASSWORD` to an **empty, disposable**
+PostgreSQL database initialized with the project scripts, using the database owner.
+Run `mvnw.cmd -Dtest=PostgresSubscriptionProcedureTest test` on Windows. The test
+fixtures are rolled back.
+
 To run the MongoDB and Neo4j rating integration tests, point
 `STATISTICS_TEST_MONGO_URI` and `STATISTICS_TEST_NEO4J_URI` at disposable databases and
 set `STATISTICS_TEST_NEO4J_PASSWORD`. Then run
 `mvnw.cmd -Dtest=NoSqlMovieRatingControllerTest test` on Windows. The tests insert and
 remove their own fixtures.
+
+To run the Neo4j migration schema regression test, set `NEO4J_MIGRATION_TEST_DB_URL`,
+`NEO4J_MIGRATION_TEST_DB_USER`, and `NEO4J_MIGRATION_TEST_DB_PASSWORD` to a disposable
+PostgreSQL database initialized with the project schema, using the database owner.
+Run `mvnw.cmd -Dtest=PostgresToNeo4jMigrationTest test` on Windows. The test rolls back
+its changes.
 
 ### Database roles
 

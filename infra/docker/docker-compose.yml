@@ -38,6 +38,7 @@ services:
       - ./14-user_subscriptions.sql:/docker-entrypoint-initdb.d/14-user_subscriptions.sql:ro
       - ../../calculateRatingOnMovie.sql:/docker-entrypoint-initdb.d/15-calculateRatingOnMovie.sql:ro
       - ../../trendingMoviesView.sql:/docker-entrypoint-initdb.d/16-trendingMoviesView.sql:ro
+      - ./15-expire-subscriptions.sql:/docker-entrypoint-initdb.d/17-expire-subscriptions.sql:ro
     networks:
       - movie_net
 
