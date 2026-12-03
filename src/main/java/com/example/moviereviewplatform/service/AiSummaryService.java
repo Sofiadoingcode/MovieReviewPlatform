@@ -4,6 +4,7 @@ import com.example.moviereviewplatform.database.DataAccess.Genre;
 import com.example.moviereviewplatform.database.DataAccess.MovieDetails;
 import com.example.moviereviewplatform.database.DataAccess.Person;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -15,9 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * Generates short movie summaries with a local LLM served by Ollama.
- */
 @Service
 public class AiSummaryService {
     private static final Logger log = LoggerFactory.getLogger(AiSummaryService.class);
@@ -26,27 +24,32 @@ public class AiSummaryService {
     private final RestClient client;
     private final String model;
 
-    public AiSummaryService(@Value("${app.ai.base-url:http://localhost:11434}") String baseUrl,
-                            @Value("${app.ai.model:llama3.2:1b}") String model) {
+    public AiSummaryService(@Value("${app.ai.base-url:https://opencode.ai/zen/go/v1}") String baseUrl,
+                            @Value("${app.ai.model:deepseek-v4.1-flash}") String model,
+                            @Value("${app.ai.api-key:}") String apiKey) {
         this.model = model;
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(5));
         requestFactory.setReadTimeout(Duration.ofSeconds(90));
-        this.client = RestClient.builder()
+        RestClient.Builder builder = RestClient.builder()
                 .baseUrl(baseUrl)
-                .requestFactory(requestFactory)
-                .build();
+                .requestFactory(requestFactory);
+        if (!apiKey.isBlank()) {
+            builder.defaultHeaders(headers -> headers.setBearerAuth(apiKey));
+        }
+        this.client = builder.build();
     }
 
     public Optional<GeneratedSummary> generate(MovieDetails movie) {
         try {
-            OllamaResponse response = client.post()
-                    .uri("/api/generate")
+            ChatResponse response = client.post()
+                    .uri("/chat/completions")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(new OllamaRequest(model, promptFor(movie), false))
+                    .body(new ChatRequest(model, List.of(new ChatMessage("user", promptFor(movie))), false))
                     .retrieve()
-                    .body(OllamaResponse.class);
-            return clean(response == null ? null : response.response())
+                    .body(ChatResponse.class);
+            return clean(response == null || response.choices() == null || response.choices().isEmpty()
+                    ? null : response.choices().get(0).message().content())
                     .map(summary -> new GeneratedSummary(summary, model));
         } catch (RestClientException ex) {
             log.warn("Could not generate an AI summary with model {} ({}); serving the movie without one",
@@ -102,9 +105,15 @@ public class AiSummaryService {
     public record GeneratedSummary(String summary, String model) {
     }
 
-    private record OllamaRequest(String model, String prompt, boolean stream) {
+    private record ChatRequest(String model, List<ChatMessage> messages, boolean stream) {
     }
 
-    private record OllamaResponse(String response) {
+    private record ChatMessage(String role, String content) {
+    }
+
+    private record ChatResponse(List<Choice> choices) {
+    }
+
+    private record Choice(ChatMessage message) {
     }
 }
