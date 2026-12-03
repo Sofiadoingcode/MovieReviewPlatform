@@ -158,6 +158,18 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
     }
 
     @Override
+    public Optional<AverageRating> findAverageRating(int movieId) {
+        Document result = collection("movies").aggregate(List.of(
+                Aggregates.match(eq("id", movieId)),
+                Aggregates.project(Projections.fields(
+                        Projections.include("id"),
+                        Projections.computed("averageRating", new Document("$avg", "$reviews.rating"))))))
+                .first();
+        return result == null ? Optional.empty()
+                : Optional.of(new AverageRating(intOf(result, "id"), decimalOf(result, "averageRating")));
+    }
+
+    @Override
     public MovieDetails createMovie(CreateMovieRequest request) {
         Date now = toDate(now());
         Document movie = new Document("id", nextId("movies", "movies", null))

@@ -53,6 +53,38 @@ jdbc:postgresql://localhost:5432/moviereview?currentSchema=moviereview
 
 The tables live in the `moviereview` schema, not `public`. Set the schema (as in the JDBC URL above) or qualify table names, e.g. `moviereview.movies`.
 
+The PostgreSQL setup also installs `calculateRatingOnMovie.sql` and `trendingMoviesView.sql`.
+For an existing PostgreSQL volume, apply these scripts as the database owner (they can be
+rerun without deleting data):
+
+```bash
+docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < calculateRatingOnMovie.sql
+docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < trendingMoviesView.sql
+```
+
+Run these commands from the repository root. Once installed, the authenticated API exposes:
+
+- `GET /api/{db}/movies/{movieId}/average-rating`, where `db` is `postgres`, `mongo`,
+  or `neo4j`: returns `movieId` and `averageRating` (null when the movie has no reviews;
+  404 if the movie does not exist). Each database calculates the average from its own
+  reviews; PostgreSQL uses the stored function, while MongoDB and Neo4j use native
+  aggregation queries. MongoDB and Neo4j return floating-point averages, so precision
+  may differ from PostgreSQL's numeric result.
+- `GET /api/postgres/movies/trending`: returns movie `id`, `title`, and `appearances`
+  for watchlist additions in the last 24 hours, ordered by count descending and then ID.
+
+The PostgreSQL integration test is opt-in. Point `STATISTICS_TEST_DB_URL`,
+`STATISTICS_TEST_DB_USER`, and `STATISTICS_TEST_DB_PASSWORD` at an **empty, disposable**
+database initialized with the schema and these scripts, then run
+`mvnw.cmd -Dtest=PostgresMovieStatisticsControllerTest test` on Windows. The test data is
+rolled back, but the test expects no existing watchlist entries.
+
+To run the MongoDB and Neo4j rating integration tests, point
+`STATISTICS_TEST_MONGO_URI` and `STATISTICS_TEST_NEO4J_URI` at disposable databases and
+set `STATISTICS_TEST_NEO4J_PASSWORD`. Then run
+`mvnw.cmd -Dtest=NoSqlMovieRatingControllerTest test` on Windows. The tests insert and
+remove their own fixtures.
+
 ### Database roles
 
 `init.sql` creates two login roles besides the `postgres` superuser (which owns the tables). The application never connects as a superuser.
