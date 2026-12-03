@@ -393,11 +393,11 @@ public final class PostgresToMongoMigration {
         return result;
     }
 
-    private static Map<Integer, List<Document>> loadUserWatchlists(Connection source) throws Exception {
+    static Map<Integer, List<Document>> loadUserWatchlists(Connection source) throws Exception {
         Map<Integer, List<Document>> result = new HashMap<>();
 
         Map<Integer, List<Document>> watchlistMovies = new HashMap<>();
-        String movieQuery = "SELECT watchlist_id, movie_id FROM moviereview.movie_watchlists ORDER BY watchlist_id, movie_id";
+        String movieQuery = "SELECT watchlist_id, movie_id, added_at FROM moviereview.movie_watchlists ORDER BY watchlist_id, movie_id";
         try (Statement stmt = source.createStatement(); ResultSet rows = stmt.executeQuery(movieQuery)) {
             while (rows.next()) {
                 int watchlistId = rows.getInt("watchlist_id");

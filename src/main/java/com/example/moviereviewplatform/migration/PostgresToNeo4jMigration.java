@@ -137,7 +137,7 @@ public final class PostgresToNeo4jMigration {
         return value;
     }
 
-    private static void checkSourceSchema(Connection source) throws SQLException {
+    static void checkSourceSchema(Connection source) throws SQLException {
         Map<String, Set<String>> expected = new HashMap<>();
         for (NodeTable node : NODES) {
             expected.put(node.table(), new HashSet<>(List.of(node.columns().split(" "))));
@@ -160,6 +160,8 @@ public final class PostgresToNeo4jMigration {
                         .put(result.getString(2), result.getString(3));
             }
         }
+        // Audit history remains in PostgreSQL and is not part of the graph migration.
+        actual.remove("audit_log");
         if (!actual.keySet().equals(expected.keySet())) {
             throw new IllegalStateException("Unexpected PostgreSQL tables: " + actual.keySet()
                     + "; expected: " + expected.keySet());

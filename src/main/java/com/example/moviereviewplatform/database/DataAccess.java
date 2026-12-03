@@ -7,6 +7,7 @@ import com.example.moviereviewplatform.dto.SubscriptionPlanDto;
 import com.example.moviereviewplatform.dto.UserSubscriptionDto;
 import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.List;
@@ -22,6 +23,8 @@ public interface DataAccess {
     Optional<MovieDetails> findMovie(int movieId);
 
     boolean movieExists(int movieId);
+
+    Optional<AverageRating> findAverageRating(int movieId);
 
     MovieDetails createMovie(CreateMovieRequest request);
 
@@ -84,6 +87,9 @@ public interface DataAccess {
     }
 
     record MovieSummary(Integer id, String title, Integer releaseYear, String posterUrl) {
+    }
+
+    record AverageRating(int movieId, BigDecimal averageRating) {
     }
 
     record MovieDetails(Integer id, String title, Integer releaseYear, String description,

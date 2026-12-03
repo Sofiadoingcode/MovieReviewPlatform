@@ -30,6 +30,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Sort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,14 +61,17 @@ public class PostgresDataAccess implements DataAccess {
     private final UserRepository users;
     private final SubscriptionPlanRepository plans;
     private final UserSubscriptionRepository subscriptions;
+    private final JdbcTemplate jdbc;
 
     public PostgresDataAccess(MovieRepository movies, ReviewRepository reviews, UserRepository users,
-                              SubscriptionPlanRepository plans, UserSubscriptionRepository subscriptions) {
+                              SubscriptionPlanRepository plans, UserSubscriptionRepository subscriptions,
+                              JdbcTemplate jdbc) {
         this.movies = movies;
         this.reviews = reviews;
         this.users = users;
         this.plans = plans;
         this.subscriptions = subscriptions;
+        this.jdbc = jdbc;
     }
 
     @Override
@@ -99,6 +103,15 @@ public class PostgresDataAccess implements DataAccess {
     @Override
     public boolean movieExists(int movieId) {
         return movies.existsById(movieId);
+    }
+
+    @Override
+    public Optional<AverageRating> findAverageRating(int movieId) {
+        return jdbc.query("""
+                SELECT id, moviereview.calculateRatingOnMovie(id) AS average_rating
+                FROM moviereview.movies WHERE id = ?
+                """, (rs, rowNum) -> new AverageRating(rs.getInt("id"), rs.getBigDecimal("average_rating")), movieId)
+                .stream().findFirst();
     }
 
     @Override

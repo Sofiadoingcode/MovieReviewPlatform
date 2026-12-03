@@ -122,6 +122,20 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
     }
 
     @Override
+    public Optional<AverageRating> findAverageRating(int movieId) {
+        return read(tx -> tx.run("""
+                        MATCH (m:movie {id: $id})
+                        OPTIONAL MATCH (r:review)-[:reviews_a]->(m)
+                        RETURN m.id AS movieId, avg(r.rating) AS averageRating
+                        """, params("id", movieId))
+                .stream().findFirst().map(record -> {
+                    Value average = record.get("averageRating");
+                    return new AverageRating(record.get("movieId").asInt(),
+                            average.isNull() ? null : BigDecimal.valueOf(average.asDouble()));
+                }));
+    }
+
+    @Override
     public MovieDetails createMovie(CreateMovieRequest request) {
         return write(tx -> {
             Record r = tx.run("""

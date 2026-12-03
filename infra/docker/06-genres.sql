@@ -1,0 +1,37 @@
+﻿SET search_path TO moviereview;
+
+-- 32 movie genres covering all film types in database
+INSERT INTO genres (name)
+VALUES
+    ('Action'),
+    ('Adventure'),
+    ('Animation'),
+    ('Comedy'),
+    ('Crime'),
+    ('Drama'),
+    ('Family'),
+    ('Fantasy'),
+    ('Film-Noir'),
+    ('Horror'),
+    ('Musical'),
+    ('Mystery'),
+    ('Romance'),
+    ('Science Fiction'),
+    ('Short'),
+    ('Thriller'),
+    ('War'),
+    ('Western'),
+    ('Biography'),
+    ('Documentary'),
+    ('History'),
+    ('Sport'),
+    ('Psychological'),
+    ('Experimental'),
+    ('Surreal'),
+    ('Indie'),
+    ('Art House'),
+    ('Noir'),
+    ('Epic'),
+    ('Romance Drama'),
+    ('Dark Comedy'),
+    ('Period Piece');

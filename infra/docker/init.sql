@@ -331,11 +331,3 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA moviereview
 
 -- Scheduled event: expire ACTIVE subscriptions nightly at 02:00
 CREATE EXTENSION IF NOT EXISTS pg_cron;
-
-SELECT cron.schedule(
-    'expire-subscriptions',
-    '0 2 * * *',
-    $$UPDATE user_subscriptions
-      SET status = 'EXPIRED'
-      WHERE status = 'ACTIVE' AND expires_at <= CURRENT_TIMESTAMP$$
-);

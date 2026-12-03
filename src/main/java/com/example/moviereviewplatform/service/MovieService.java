@@ -1,6 +1,7 @@
 package com.example.moviereviewplatform.service;
 
 import com.example.moviereviewplatform.database.DataAccess;
+import com.example.moviereviewplatform.database.DataAccess.AverageRating;
 import com.example.moviereviewplatform.database.DataAccess.MovieDetails;
 import com.example.moviereviewplatform.database.DataAccess.MovieSummary;
 import com.example.moviereviewplatform.database.DataAccess.Person;
@@ -34,6 +35,11 @@ public class MovieService {
 
     public MovieDetails get(DatabaseType db, int movieId) {
         return databases.get(db).findMovie(movieId).orElseThrow(() -> new MovieNotFoundException(movieId));
+    }
+
+    public AverageRating averageRating(DatabaseType db, int movieId) {
+        return databases.get(db).findAverageRating(movieId)
+                .orElseThrow(() -> new MovieNotFoundException(movieId));
     }
 
     public MovieDetails create(DatabaseType db, String username, CreateMovieRequest request) {

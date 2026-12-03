@@ -2,6 +2,7 @@ package com.example.moviereviewplatform.controller;
 
 import com.example.moviereviewplatform.database.DataAccess.MovieDetails;
 import com.example.moviereviewplatform.database.DataAccess.MovieSummary;
+import com.example.moviereviewplatform.database.DataAccess.AverageRating;
 import com.example.moviereviewplatform.database.DatabaseType;
 import com.example.moviereviewplatform.dto.CreateMovieRequest;
 import com.example.moviereviewplatform.dto.PageResponse;
@@ -69,5 +70,10 @@ public class MovieController {
     @GetMapping("/{movieId}/imdb-rating")
     public ImdbRating imdbRating(@PathVariable DatabaseType db, @PathVariable int movieId) {
         return movieService.imdbRating(db, movieId);
+    }
+
+    @GetMapping("/{movieId}/average-rating")
+    public AverageRating averageRating(@PathVariable DatabaseType db, @PathVariable int movieId) {
+        return movieService.averageRating(db, movieId);
     }
 }
