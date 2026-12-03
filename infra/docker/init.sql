@@ -28,6 +28,20 @@ CREATE TABLE movies (
         CHECK (duration_minutes > 0)
 );
 
+CREATE TABLE movie_ai_summaries (
+    id SERIAL PRIMARY KEY,
+    movie_id INTEGER NOT NULL,
+    summary TEXT NOT NULL,
+    model VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT unique_movie_ai_summary_movie UNIQUE (movie_id),
+    CONSTRAINT fk_movie_ai_summaries_movie
+        FOREIGN KEY (movie_id)
+        REFERENCES movies(id)
+        ON DELETE CASCADE
+);
+
 CREATE TABLE audit_log (
     id BIGSERIAL PRIMARY KEY,
     table_name VARCHAR(100) NOT NULL,
@@ -280,6 +294,10 @@ CREATE TRIGGER trg_audit_users
 
 CREATE TRIGGER trg_audit_movies
     AFTER INSERT OR UPDATE OR DELETE ON movies
+    FOR EACH ROW EXECUTE FUNCTION audit_trigger();
+
+CREATE TRIGGER trg_audit_movie_ai_summaries
+    AFTER INSERT OR UPDATE OR DELETE ON movie_ai_summaries
     FOR EACH ROW EXECUTE FUNCTION audit_trigger();
 
 CREATE TRIGGER trg_audit_actors

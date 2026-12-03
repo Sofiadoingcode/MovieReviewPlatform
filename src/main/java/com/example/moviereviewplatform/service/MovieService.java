@@ -9,6 +9,7 @@ import com.example.moviereviewplatform.database.DatabaseType;
 import com.example.moviereviewplatform.dto.CreateMovieRequest;
 import com.example.moviereviewplatform.dto.PageResponse;
 import com.example.moviereviewplatform.exception.MovieNotFoundException;
+import com.example.moviereviewplatform.service.AiSummaryService.GeneratedSummary;
 import com.example.moviereviewplatform.service.MovieRatingService.ImdbRating;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +23,14 @@ public class MovieService {
     private final Map<DatabaseType, DataAccess> databases;
     private final MovieRatingService ratingService;
     private final UserService userService;
+    private final AiSummaryService aiSummaryService;
 
-    public MovieService(List<DataAccess> databases, MovieRatingService ratingService, UserService userService) {
+    public MovieService(List<DataAccess> databases, MovieRatingService ratingService, UserService userService,
+                         AiSummaryService aiSummaryService) {
         this.databases = DataAccess.byType(databases);
         this.ratingService = ratingService;
         this.userService = userService;
+        this.aiSummaryService = aiSummaryService;
     }
 
     public PageResponse<MovieSummary> find(DatabaseType db, String keyword, int page, int size) {
@@ -34,7 +38,32 @@ public class MovieService {
     }
 
     public MovieDetails get(DatabaseType db, int movieId) {
-        return databases.get(db).findMovie(movieId).orElseThrow(() -> new MovieNotFoundException(movieId));
+        DataAccess access = databases.get(db);
+        MovieDetails movie = access.findMovie(movieId).orElseThrow(() -> new MovieNotFoundException(movieId));
+        return completeAiSummary(access, movie);
+    }
+
+    private MovieDetails completeAiSummary(DataAccess access, MovieDetails movie) {
+        if (movie.aiSummary() != null && !movie.aiSummary().isBlank()) {
+            return movie;
+        }
+        return aiSummaryService.generate(movie)
+                .map(generated -> {
+                    access.saveAiSummary(movie.id(), generated.summary(), generated.model());
+                    return movie.withAiSummary(generated.summary());
+                })
+                .orElse(movie);
+    }
+
+    public MovieDetails regenerateAiSummary(DatabaseType db, String username, int movieId) {
+        userService.requireAdmin(db, username);
+        DataAccess access = databases.get(db);
+        MovieDetails movie = access.findMovie(movieId).orElseThrow(() -> new MovieNotFoundException(movieId));
+        GeneratedSummary generated = aiSummaryService.generate(movie)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "AI summary generation is unavailable"));
+        access.saveAiSummary(movieId, generated.summary(), generated.model());
+        return movie.withAiSummary(generated.summary());
     }
 
     public AverageRating averageRating(DatabaseType db, int movieId) {

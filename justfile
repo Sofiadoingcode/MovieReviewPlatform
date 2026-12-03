@@ -7,7 +7,7 @@ migratorMongo := "com.example.moviereviewplatform.migration.PostgresToMongoMigra
 migratorGraph := "com.example.moviereviewplatform.migration.PostgresToNeo4jMigration"
 
 up:
-    {{ compose }} up -d
+    {{ compose }} up -d --build
 
 down:
     {{ compose }} down

@@ -9,6 +9,7 @@ import com.example.moviereviewplatform.dto.WatchlistMovieResponse;
 import com.example.moviereviewplatform.entity.Actor;
 import com.example.moviereviewplatform.entity.Creator;
 import com.example.moviereviewplatform.entity.Movie;
+import com.example.moviereviewplatform.entity.MovieAiSummary;
 import com.example.moviereviewplatform.entity.Review;
 import com.example.moviereviewplatform.entity.SubscriptionPlan;
 import com.example.moviereviewplatform.entity.SubscriptionStatus;
@@ -17,6 +18,7 @@ import com.example.moviereviewplatform.entity.UserSubscription;
 import com.example.moviereviewplatform.entity.Watchlist;
 import com.example.moviereviewplatform.entity.WatchlistMovie;
 import com.example.moviereviewplatform.entity.WatchlistMovieId;
+import com.example.moviereviewplatform.repository.MovieAiSummaryRepository;
 import com.example.moviereviewplatform.repository.MovieRepository;
 import com.example.moviereviewplatform.repository.ReviewRepository;
 import com.example.moviereviewplatform.repository.SubscriptionPlanRepository;
@@ -57,16 +59,19 @@ public class PostgresDataAccess implements DataAccess {
     private EntityManager em;
 
     private final MovieRepository movies;
+    private final MovieAiSummaryRepository summaries;
     private final ReviewRepository reviews;
     private final UserRepository users;
     private final SubscriptionPlanRepository plans;
     private final UserSubscriptionRepository subscriptions;
     private final JdbcTemplate jdbc;
 
-    public PostgresDataAccess(MovieRepository movies, ReviewRepository reviews, UserRepository users,
+    public PostgresDataAccess(MovieRepository movies, MovieAiSummaryRepository summaries,
+                              ReviewRepository reviews, UserRepository users,
                               SubscriptionPlanRepository plans, UserSubscriptionRepository subscriptions,
                               JdbcTemplate jdbc) {
         this.movies = movies;
+        this.summaries = summaries;
         this.reviews = reviews;
         this.users = users;
         this.plans = plans;
@@ -97,7 +102,12 @@ public class PostgresDataAccess implements DataAccess {
 
     @Override
     public Optional<MovieDetails> findMovie(int movieId) {
-        return Optional.ofNullable(em.find(Movie.class, movieId)).map(PostgresDataAccess::toDetails);
+        return Optional.ofNullable(em.find(Movie.class, movieId))
+                .map(movie -> toDetails(movie, summaryOf(movieId)));
+    }
+
+    private String summaryOf(int movieId) {
+        return summaries.findByMovieId(movieId).map(MovieAiSummary::getSummary).orElse(null);
     }
 
     @Override
@@ -124,7 +134,22 @@ public class PostgresDataAccess implements DataAccess {
         movie.setPosterUrl(request.posterUrl());
         movie.setTrailerUrl(request.trailerUrl());
         movie.setDurationMinutes(request.durationMinutes());
-        return toDetails(movies.saveAndFlush(movie));
+        return toDetails(movies.saveAndFlush(movie), null);
+    }
+
+    @Override
+    @Transactional
+    public boolean saveAiSummary(int movieId, String summary, String model) {
+        Movie movie = em.find(Movie.class, movieId);
+        if (movie == null) {
+            return false;
+        }
+        MovieAiSummary stored = summaries.findByMovieId(movieId).orElseGet(MovieAiSummary::new);
+        stored.setMovie(movie);
+        stored.setSummary(summary);
+        stored.setModel(model);
+        summaries.saveAndFlush(stored);
+        return true;
     }
 
     @Override
@@ -334,7 +359,7 @@ public class PostgresDataAccess implements DataAccess {
         return new MovieSummary(movie.getId(), movie.getTitle(), movie.getReleaseYear(), movie.getPosterUrl());
     }
 
-    private static MovieDetails toDetails(Movie movie) {
+    private static MovieDetails toDetails(Movie movie, String aiSummary) {
         return new MovieDetails(
                 movie.getId(), movie.getTitle(), movie.getReleaseYear(),
                 movie.getDescription(), movie.getPosterUrl(), movie.getTrailerUrl(), movie.getDurationMinutes(),
@@ -344,7 +369,8 @@ public class PostgresDataAccess implements DataAccess {
                         .sorted(BY_NAME).toList(),
                 movie.getGenres().stream().map(g -> new Genre(g.getId(), g.getName()))
                         .sorted(Comparator.comparing(Genre::name).thenComparing(Genre::id))
-                        .toList());
+                        .toList(),
+                aiSummary);
     }
 
     private static ReviewResponse toResponse(Review review) {

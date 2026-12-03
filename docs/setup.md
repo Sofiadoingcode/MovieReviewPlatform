@@ -9,18 +9,37 @@ How to get MovieReviewPlatform running locally.
 - **Docker** with Docker Compose v2 (`docker compose`)
 - Optional: a database client (`psql`, IntelliJ Database tool, DBeaver, …)
 
-## 1. Start the database
+## 1. Start the stack
 
-The PostgreSQL database is defined in `infra/docker/docker-compose.yml`.
+`infra/docker/docker-compose.yml` defines the whole local stack: PostgreSQL, MongoDB,
+Neo4j, an Ollama LLM server (with a one-shot `ollama-pull` container that downloads the
+model), and the Spring Boot API.
 
 ```bash
-cd infra/docker
-docker compose up -d
+just up          # or: docker compose -f infra/docker/docker-compose.yml up -d --build
 ```
 
-This starts a `postgres:18` container named `moviereview_db` on port `5432`.
+On the **first** start (empty volumes) PostgreSQL seeds its schema and data through
+`/docker-entrypoint-initdb.d`, Ollama downloads the model (`llama3.2:1b`, about 1.3 GB)
+in the background, and the API starts on `http://localhost:8080` once the databases are
+healthy. The API serves movies without summaries until the model finishes downloading.
 
-On the **first** start (when the data volume is empty) Postgres runs the scripts in `/docker-entrypoint-initdb.d` in order:
+MongoDB and Neo4j start empty; copy the PostgreSQL data into them with the existing
+recipes (run after the first `just up`, and again whenever the PostgreSQL data or
+schema changes):
+
+```bash
+just migrate-mongo
+just migrate-graph
+```
+
+Each database is also reachable directly for exploration: PostgreSQL on `5432`
+(user `postgres` / `mypassword`, database `moviereview`, schema `moviereview`),
+MongoDB on `27017`, Neo4j on `7474` (http) and `7687` (bolt, `neo4j` / `mypassword`),
+and Ollama on `11434`.
+
+The table below describes what PostgreSQL runs on the **first** start (when the data
+volume is empty) through `/docker-entrypoint-initdb.d`:
 
 | Order | File | What it does |
 |-------|------|--------------|
@@ -54,7 +73,8 @@ jdbc:postgresql://localhost:5432/moviereview?currentSchema=moviereview
 The tables live in the `moviereview` schema, not `public`. Set the schema (as in the JDBC URL above) or qualify table names, e.g. `moviereview.movies`.
 
 The PostgreSQL setup also installs `calculateRatingOnMovie.sql`, `trendingMoviesView.sql`,
-and `infra/docker/15-expire-subscriptions.sql`.
+`infra/docker/15-expire-subscriptions.sql`, and
+`infra/docker/16-movie-ai-summaries.sql` (the table behind the AI summary feature).
 For an existing PostgreSQL volume, apply these scripts as the database owner (they can be
 rerun without deleting data):
 
@@ -62,6 +82,7 @@ rerun without deleting data):
 docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < calculateRatingOnMovie.sql
 docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < trendingMoviesView.sql
 docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < infra/docker/15-expire-subscriptions.sql
+docker exec -i moviereview_db psql -v ON_ERROR_STOP=1 -U postgres -d moviereview < infra/docker/16-movie-ai-summaries.sql
 ```
 
 In PowerShell, apply the last script with:
@@ -88,6 +109,11 @@ Run these commands from the repository root. Once installed, the authenticated A
   may differ from PostgreSQL's numeric result.
 - `GET /api/postgres/movies/trending`: returns movie `id`, `title`, and `appearances`
   for watchlist additions in the last 24 hours, ordered by count descending and then ID.
+- `GET /api/{db}/movies/{movieId}`: the movie details now include an `aiSummary` field
+  (see [AI summaries](#ai-summaries-local-model) below).
+- `POST /api/{db}/movies/{movieId}/ai-summary`: regenerates and replaces the stored
+  summary of one movie with the local model. Only `ADMIN` can call it; it returns the
+  updated movie details and fails with `502 Bad Gateway` when the model is unavailable.
 
 The PostgreSQL integration test is opt-in. Point `STATISTICS_TEST_DB_URL`,
 `STATISTICS_TEST_DB_USER`, and `STATISTICS_TEST_DB_PASSWORD` at an **empty, disposable**
@@ -139,6 +165,41 @@ docker exec -it moviereview_db psql -U postgres -d moviereview \
 ```
 
 You should see the five seeded movies (Inception, The Dark Knight, Interstellar, The Matrix, Pulp Fiction).
+
+### AI summaries (local model)
+
+Every movie details response carries an `aiSummary` field. Summaries are generated
+on demand by a **local** LLM — there is no external API — and stored so the model runs
+only once per movie:
+
+- **First view:** `GET /api/{db}/movies/{movieId}` asks the local Ollama model for a
+  two-to-three sentence spoiler-free summary based on the movie's title, year,
+  description, genres and actors, stores it in the requested database, and returns it.
+  If the model is down or still downloading, the response still contains the movie,
+  with `aiSummary: null`, and nothing is stored.
+- **Later views:** the stored summary is returned without calling the model.
+- `POST /api/{db}/movies/{movieId}/ai-summary` (admin only) regenerates and replaces
+  the stored summary, e.g. after switching models via `OLLAMA_MODEL`.
+
+The summaries live in a dedicated entity per database, not on the movie records:
+
+| Database | Storage |
+|----------|---------|
+| PostgreSQL | `moviereview.movie_ai_summaries` table (FK to `movies`, one row per movie, stores the model name) |
+| MongoDB | `movieAiSummaries` collection (referenced by `movieId`, unique index) |
+| Neo4j | `(:movie)-[:has_summary]->(:movieAiSummary)` nodes |
+
+Both migrations copy the table, so after re-running `just migrate-mongo` /
+`just migrate-graph` (with reset destinations) the generated summaries are carried
+into MongoDB and Neo4j as well. The model is configurable:
+
+```bash
+OLLAMA_MODEL=qwen2.5:1.5b docker compose -f infra/docker/docker-compose.yml up -d
+```
+
+To run the API **outside** compose (e.g. from your IDE), start the databases and
+Ollama with `docker compose up -d postgres mongo neo4j ollama ollama-pull` and use
+`OLLAMA_BASE_URL=http://localhost:11434` (the default) — see `.env.example`.
 
 ## 2. Build the project
 

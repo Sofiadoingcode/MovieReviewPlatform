@@ -1,0 +1,29 @@
+{
+  "$jsonSchema": {
+    "title": "movieAiSummaries",
+    "bsonType": "object",
+    "properties": {
+      "_id": {
+        "bsonType": "objectId"
+      },
+      "id": {
+        "bsonType": "int"
+      },
+      "movieId": {
+        "bsonType": "int"
+      },
+      "summary": {
+        "bsonType": "string"
+      },
+      "model": {
+        "bsonType": "string"
+      },
+      "createdAt": {
+        "bsonType": "date"
+      },
+      "updatedAt": {
+        "bsonType": "date"
+      }
+    }
+  }
+}

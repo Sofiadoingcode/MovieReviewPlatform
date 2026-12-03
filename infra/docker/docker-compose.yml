@@ -39,6 +39,12 @@ services:
       - ../../calculateRatingOnMovie.sql:/docker-entrypoint-initdb.d/15-calculateRatingOnMovie.sql:ro
       - ../../trendingMoviesView.sql:/docker-entrypoint-initdb.d/16-trendingMoviesView.sql:ro
       - ./15-expire-subscriptions.sql:/docker-entrypoint-initdb.d/17-expire-subscriptions.sql:ro
+      - ./16-movie-ai-summaries.sql:/docker-entrypoint-initdb.d/18-movie-ai-summaries.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d moviereview"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     networks:
       - movie_net
 
@@ -50,6 +56,11 @@ services:
       - "27017:27017"
     volumes:
       - mongo_volume:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' localhost:27017/test"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     networks:
       - movie_net
 
@@ -64,6 +75,75 @@ services:
       NEO4J_AUTH: neo4j/mypassword
     volumes:
       - neo4j_volume:/data
+    healthcheck:
+      test: ["CMD-SHELL", "/var/lib/neo4j/bin/cypher-shell -u neo4j -p mypassword 'RETURN 1' >/dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+    networks:
+      - movie_net
+
+  ollama:
+    image: ollama/ollama:0.40.19
+    container_name: moviereview_ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_volume:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - movie_net
+
+  ollama-pull:
+    image: ollama/ollama:0.40.19
+    container_name: moviereview_ollama_pull
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama"]
+    command: ["pull", "${OLLAMA_MODEL:-llama3.2:1b}"]
+    networks:
+      - movie_net
+
+  app:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    image: moviereviewplatform:compose
+    container_name: moviereview_app
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/moviereview?currentSchema=moviereview
+      DB_USER: moviereview_app
+      DB_PASS: app_password
+      JWT_SECRET: ${JWT_SECRET:-local-dev-only-jwt-secret-change-me-at-least-32-bytes}
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DATABASE: moviereview
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: mypassword
+      NEO4J_DATABASE: neo4j
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
     networks:
       - movie_net
 
@@ -74,3 +154,4 @@ volumes:
   pg_volume:
   mongo_volume:
   neo4j_volume:
+  ollama_volume:

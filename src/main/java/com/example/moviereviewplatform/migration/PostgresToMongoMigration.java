@@ -40,6 +40,8 @@ public final class PostgresToMongoMigration {
             table("movies", "movies",
                     "id title release_year description poster_url trailer_url duration_minutes created_at updated_at",
                     "id"),
+            table("movie_ai_summaries", "movieAiSummaries",
+                    "id movie_id summary model created_at updated_at", "movie_id"),
             table("actors", "actors", "id name image_url created_at updated_at", "id"),
             table("creators", "creators", "id name image_url created_at updated_at", "id"),
             table("genres", "genres", "id name", "id"),
@@ -133,8 +135,8 @@ public final class PostgresToMongoMigration {
             }
         }
 
-        List<String> expectedTables = List.of("users", "movies", "actors", "creators", "genres",
-                "subscription_plans", "reviews", "watchlists", "movie_watchlists",
+        List<String> expectedTables = List.of("users", "movies", "movie_ai_summaries", "actors", "creators",
+                "genres", "subscription_plans", "reviews", "watchlists", "movie_watchlists",
                 "movie_actors", "movie_creators", "movie_genres", "user_subscriptions");
 
         Set<String> missingTables = new java.util.HashSet<>(expectedTables);
@@ -148,6 +150,8 @@ public final class PostgresToMongoMigration {
                 Map.entry("movies",
                         List.of("id", "title", "release_year", "description", "poster_url", "trailer_url",
                                 "duration_minutes", "created_at", "updated_at")),
+                Map.entry("movie_ai_summaries",
+                        List.of("id", "movie_id", "summary", "model", "created_at", "updated_at")),
                 Map.entry("actors", List.of("id", "name", "image_url", "created_at", "updated_at")),
                 Map.entry("creators", List.of("id", "name", "image_url", "created_at", "updated_at")),
                 Map.entry("genres", List.of("id", "name")),

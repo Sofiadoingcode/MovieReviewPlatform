@@ -28,6 +28,8 @@ public interface DataAccess {
 
     MovieDetails createMovie(CreateMovieRequest request);
 
+    boolean saveAiSummary(int movieId, String summary, String model);
+
     boolean deleteMovie(int movieId);
 
     Optional<Person> findActor(int actorId);
@@ -94,7 +96,13 @@ public interface DataAccess {
 
     record MovieDetails(Integer id, String title, Integer releaseYear, String description,
                         String posterUrl, String trailerUrl, Integer durationMinutes,
-                        List<Person> actors, List<Person> creators, List<Genre> genres) {
+                        List<Person> actors, List<Person> creators, List<Genre> genres,
+                        String aiSummary) {
+
+        public MovieDetails withAiSummary(String summary) {
+            return new MovieDetails(id, title, releaseYear, description, posterUrl, trailerUrl,
+                    durationMinutes, actors, creators, genres, summary);
+        }
     }
 
     record Person(Integer id, String name, String imageUrl) {

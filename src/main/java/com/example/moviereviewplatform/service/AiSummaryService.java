@@ -1,0 +1,110 @@
+package com.example.moviereviewplatform.service;
+
+import com.example.moviereviewplatform.database.DataAccess.Genre;
+import com.example.moviereviewplatform.database.DataAccess.MovieDetails;
+import com.example.moviereviewplatform.database.DataAccess.Person;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+/**
+ * Generates short movie summaries with a local LLM served by Ollama.
+ */
+@Service
+public class AiSummaryService {
+    private static final Logger log = LoggerFactory.getLogger(AiSummaryService.class);
+    private static final int MAX_SUMMARY_LENGTH = 1000;
+
+    private final RestClient client;
+    private final String model;
+
+    public AiSummaryService(@Value("${app.ai.base-url:http://localhost:11434}") String baseUrl,
+                            @Value("${app.ai.model:llama3.2:1b}") String model) {
+        this.model = model;
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(5));
+        requestFactory.setReadTimeout(Duration.ofSeconds(90));
+        this.client = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(requestFactory)
+                .build();
+    }
+
+    public Optional<GeneratedSummary> generate(MovieDetails movie) {
+        try {
+            OllamaResponse response = client.post()
+                    .uri("/api/generate")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(new OllamaRequest(model, promptFor(movie), false))
+                    .retrieve()
+                    .body(OllamaResponse.class);
+            return clean(response == null ? null : response.response())
+                    .map(summary -> new GeneratedSummary(summary, model));
+        } catch (RestClientException ex) {
+            log.warn("Could not generate an AI summary with model {} ({}); serving the movie without one",
+                    model, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private static String promptFor(MovieDetails movie) {
+        StringBuilder prompt = new StringBuilder("""
+                You write short, spoiler-free summaries for a movie review platform.
+                Summarize the movie below in two or three plain sentences.
+                Use only the details given; do not invent plot points.
+                Reply with the summary text only, without quotes or preamble.
+
+                """);
+        prompt.append("Title: ").append(movie.title());
+        if (movie.releaseYear() != null) {
+            prompt.append(" (").append(movie.releaseYear()).append(')');
+        }
+        prompt.append('\n');
+        if (movie.description() != null && !movie.description().isBlank()) {
+            prompt.append("Description: ").append(movie.description()).append('\n');
+        }
+        if (!movie.genres().isEmpty()) {
+            prompt.append("Genres: ")
+                    .append(movie.genres().stream().map(Genre::name).collect(Collectors.joining(", ")))
+                    .append('\n');
+        }
+        if (!movie.actors().isEmpty()) {
+            prompt.append("Starring: ")
+                    .append(movie.actors().stream().limit(5).map(Person::name)
+                            .collect(Collectors.joining(", ")))
+                    .append('\n');
+        }
+        return prompt.toString();
+    }
+
+    private static Optional<String> clean(String text) {
+        if (text == null || text.isBlank()) {
+            return Optional.empty();
+        }
+        String cleaned = text.strip().replaceAll("\\s+", " ");
+        if (cleaned.length() > 1 && cleaned.startsWith("\"") && cleaned.endsWith("\"")) {
+            cleaned = cleaned.substring(1, cleaned.length() - 1).strip();
+        }
+        if (cleaned.length() > MAX_SUMMARY_LENGTH) {
+            cleaned = cleaned.substring(0, MAX_SUMMARY_LENGTH);
+        }
+        return cleaned.isBlank() ? Optional.empty() : Optional.of(cleaned);
+    }
+
+    public record GeneratedSummary(String summary, String model) {
+    }
+
+    private record OllamaRequest(String model, String prompt, boolean stream) {
+    }
+
+    private record OllamaResponse(String response) {
+    }
+}

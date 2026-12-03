@@ -89,6 +89,7 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
             collection("users").createIndex(Indexes.ascending("username"), unique);
             collection("users").createIndex(Indexes.ascending("watchlists.id"));
             collection("movies").createIndex(Indexes.ascending("id"), unique);
+            collection("movieAiSummaries").createIndex(Indexes.ascending("movieId"), unique);
             // Multikey indexes: MongoDB indexes every element of the embedded arrays.
             collection("movies").createIndex(Indexes.ascending("reviews.id"));
             collection("movies").createIndex(Indexes.ascending("reviews.userId"));
@@ -149,7 +150,13 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
                 .map(g -> new Genre(intOf(g, "genreId"), g.getString("name")))
                 .sorted(Comparator.comparing(Genre::name).thenComparing(Genre::id))
                 .toList();
-        return Optional.of(toDetails(movie, actors, creators, genres));
+        String aiSummary = findAiSummary(intOf(movie, "id")).orElse(null);
+        return Optional.of(toDetails(movie, actors, creators, genres, aiSummary));
+    }
+
+    private Optional<String> findAiSummary(int movieId) {
+        Document summary = collection("movieAiSummaries").find(eq("movieId", movieId)).first();
+        return Optional.ofNullable(summary).map(s -> s.getString("summary"));
     }
 
     @Override
@@ -186,7 +193,30 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
                 .append("movieCreators", List.of())
                 .append("movieGenres", List.of());
         mongo.insert(movie, "movies");
-        return toDetails(movie, List.of(), List.of(), List.of());
+        return toDetails(movie, List.of(), List.of(), List.of(), null);
+    }
+
+    @Override
+    public boolean saveAiSummary(int movieId, String summary, String model) {
+        if (!movieExists(movieId)) {
+            return false;
+        }
+        Date now = toDate(now());
+        Bson filter = eq("movieId", movieId);
+        if (collection("movieAiSummaries").countDocuments(filter) == 0) {
+            collection("movieAiSummaries").insertOne(new Document("id", nextId("movieAiSummaries", "movieAiSummaries", null))
+                    .append("movieId", movieId)
+                    .append("summary", summary)
+                    .append("model", model)
+                    .append("createdAt", now)
+                    .append("updatedAt", now));
+        } else {
+            collection("movieAiSummaries").updateOne(filter, Updates.combine(
+                    Updates.set("summary", summary),
+                    Updates.set("model", model),
+                    Updates.set("updatedAt", now)));
+        }
+        return true;
     }
 
     /**
@@ -204,6 +234,7 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
         }
         collection("users").updateMany(eq("watchlists.movies.movieId", movieId),
                 Updates.pull("watchlists.$[].movies", new Document("movieId", movieId)));
+        collection("movieAiSummaries").deleteOne(eq("movieId", movieId));
         collection("movies").deleteOne(eq("id", movieId));
         return true;
     }
@@ -549,10 +580,10 @@ public class MongoDataAccess implements DataAccess, ApplicationRunner {
     }
 
     private static MovieDetails toDetails(Document m, List<Person> actors, List<Person> creators,
-            List<Genre> genres) {
+            List<Genre> genres, String aiSummary) {
         return new MovieDetails(intOf(m, "id"), m.getString("title"), intOf(m, "releaseYear"),
                 m.getString("description"), m.getString("posterUrl"), m.getString("trailerUrl"),
-                intOf(m, "durationMinutes"), actors, creators, genres);
+                intOf(m, "durationMinutes"), actors, creators, genres, aiSummary);
     }
 
     private static Person toPerson(Document p) {

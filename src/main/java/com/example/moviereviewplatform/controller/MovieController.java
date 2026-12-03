@@ -67,6 +67,13 @@ public class MovieController {
         movieService.delete(db, jwt.getSubject(), movieId);
     }
 
+    @PostMapping("/{movieId}/ai-summary")
+    public MovieDetails regenerateAiSummary(@PathVariable DatabaseType db,
+                                            @AuthenticationPrincipal Jwt jwt,
+                                            @PathVariable int movieId) {
+        return movieService.regenerateAiSummary(db, jwt.getSubject(), movieId);
+    }
+
     @GetMapping("/{movieId}/imdb-rating")
     public ImdbRating imdbRating(@PathVariable DatabaseType db, @PathVariable int movieId) {
         return movieService.imdbRating(db, movieId);

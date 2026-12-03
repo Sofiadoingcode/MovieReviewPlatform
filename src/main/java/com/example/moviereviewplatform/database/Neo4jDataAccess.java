@@ -71,6 +71,7 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
                 "CREATE CONSTRAINT IF NOT EXISTS FOR (n:user) REQUIRE n.id IS UNIQUE",
                 "CREATE CONSTRAINT IF NOT EXISTS FOR (n:movie) REQUIRE n.id IS UNIQUE",
                 "CREATE CONSTRAINT IF NOT EXISTS FOR (n:review) REQUIRE n.id IS UNIQUE",
+                "CREATE CONSTRAINT IF NOT EXISTS FOR (n:movieAiSummary) REQUIRE n.id IS UNIQUE",
                 "CREATE CONSTRAINT IF NOT EXISTS FOR (n:user) REQUIRE n.username IS UNIQUE",
                 "CREATE CONSTRAINT IF NOT EXISTS FOR (n:review) REQUIRE (n.userId, n.movieId) IS UNIQUE",
                 "CREATE CONSTRAINT IF NOT EXISTS FOR (n:idSequence) REQUIRE n.name IS UNIQUE");
@@ -101,7 +102,8 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
                         RETURN m,
                                [(a:actor)-[:acted_in]->(m) | a] AS actors,
                                [(c:creator)-[:created]->(m) | c] AS creators,
-                               [(m)-[:in_genre]->(g:genre) | g] AS genres
+                               [(m)-[:in_genre]->(g:genre) | g] AS genres,
+                               head([(m)-[:has_summary]->(s:movieAiSummary) | s.summary]) AS aiSummary
                         """, params("id", movieId))
                 .stream().findFirst()
                 .map(r -> {
@@ -112,7 +114,8 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
                             r.get("genres").asList(g -> new Genre(integer(g.get("id")), text(g.get("name"))))
                                     .stream()
                                     .sorted(Comparator.comparing(Genre::name).thenComparing(Genre::id))
-                                    .toList());
+                                    .toList(),
+                            text(r.get("aiSummary")));
                 }));
     }
 
@@ -147,8 +150,24 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
                     "releaseYear", request.releaseYear(), "description", request.description(),
                     "posterUrl", request.posterUrl(), "trailerUrl", request.trailerUrl(),
                     "durationMinutes", request.durationMinutes(), "now", LocalDateTime.now())).single();
-            return toDetails(r.get("m"), List.of(), List.of(), List.of());
+            return toDetails(r.get("m"), List.of(), List.of(), List.of(), null);
         });
+    }
+
+    @Override
+    public boolean saveAiSummary(int movieId, String summary, String model) {
+        if (!movieExists(movieId)) {
+            return false;
+        }
+        write(tx -> tx.run("""
+                        MATCH (m:movie {id: $movieId})
+                        MERGE (s:movieAiSummary {movieId: $movieId})
+                        ON CREATE SET s.id = $id, s.createdAt = $now
+                        SET s.summary = $summary, s.model = $model, s.updatedAt = $now
+                        MERGE (m)-[:has_summary]->(s)
+                        """, params("movieId", movieId, "id", nextId(tx, "movieAiSummary"),
+                "summary", summary, "model", model, "now", LocalDateTime.now())).consume());
+        return true;
     }
 
     @Override
@@ -156,7 +175,8 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
         return write(tx -> tx.run("""
                 MATCH (m:movie {id: $id})
                 OPTIONAL MATCH (r:review)-[:reviews_a]->(m)
-                DETACH DELETE r, m
+                OPTIONAL MATCH (m)-[:has_summary]->(s:movieAiSummary)
+                DETACH DELETE r, s, m
                 """, params("id", movieId)).consume().counters().nodesDeleted() > 0);
     }
 
@@ -432,10 +452,10 @@ public class Neo4jDataAccess implements DataAccess, ApplicationRunner {
     }
 
     private static MovieDetails toDetails(MapAccessor m, List<Person> actors, List<Person> creators,
-                                          List<Genre> genres) {
+                                          List<Genre> genres, String aiSummary) {
         return new MovieDetails(integer(m.get("id")), text(m.get("title")), integer(m.get("releaseYear")),
                 text(m.get("description")), text(m.get("posterUrl")), text(m.get("trailerUrl")),
-                integer(m.get("durationMinutes")), actors, creators, genres);
+                integer(m.get("durationMinutes")), actors, creators, genres, aiSummary);
     }
 
     private static Person toPerson(MapAccessor p) {
