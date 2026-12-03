@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: MovieReviewPlatform API
-  version: 2.0.0
+  version: 2.1.0
 servers:
 - url: http://localhost:8080
   description: Generated server url
@@ -494,6 +494,34 @@ paths:
       responses:
         "204":
           description: No Content
+  /api/{db}/movies/{movieId}/ai-summary:
+    post:
+      tags:
+      - movie-controller
+      operationId: regenerateAiSummary
+      parameters:
+      - name: db
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - postgres
+          - mongo
+          - neo4j
+      - name: movieId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MovieDetails"
   /api/{db}/movies/{movieId}/reviews/{reviewId}:
     get:
       tags:
@@ -988,6 +1016,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Genre"
+        aiSummary:
+          type: string
     Person:
       type: object
       properties:
