@@ -25,13 +25,13 @@ import java.util.Set;
 /**
  * One-time copy from PostgreSQL into an empty Neo4j database.
  *
- * Set DB_URL, DB_USER, DB_PASSWORD, NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD,
- * and NEO4J_DATABASE, then run this class's main method.
+ * Set POSTGRES_URL, POSTGRES_USER, POSTGRES_PASSWORD, NEO4J_URI, NEO4J_USER,
+ * NEO4J_PASSWORD, and NEO4J_DATABASE, then run this class's main method.
  * 
  *  ENV VARIABLES:
- *  DB_URL=jdbc:postgresql://localhost:5432/moviereview?currentSchema=moviereview
- *  DB_USER=moviereview_readonly
- *  DB_PASSWORD=<MIGRATION_DB_PASS from .env>
+ *  POSTGRES_URL=jdbc:postgresql://localhost:5432/moviereview?currentSchema=moviereview
+ *  POSTGRES_USER=moviereview_readonly
+ *  POSTGRES_PASSWORD=<read-only password>
  *  NEO4J_URI=bolt://localhost:7687
  *  NEO4J_USER=neo4j
  *  NEO4J_PASSWORD=<your Neo4j password>
@@ -106,8 +106,8 @@ public final class PostgresToNeo4jMigration {
         if (database.equalsIgnoreCase("system")) {
             throw new IllegalArgumentException("The Neo4j system database cannot be used as the destination");
         }
-        try (Connection source = DriverManager.getConnection(requiredEnvironment("DB_URL"),
-                requiredEnvironment("DB_USER"), requiredEnvironment("DB_PASSWORD"));
+        try (Connection source = DriverManager.getConnection(requiredEnvironment("POSTGRES_URL"),
+                requiredEnvironment("POSTGRES_USER"), requiredEnvironment("POSTGRES_PASSWORD"));
              Driver driver = GraphDatabase.driver(requiredEnvironment("NEO4J_URI"),
                      AuthTokens.basic(requiredEnvironment("NEO4J_USER"), requiredEnvironment("NEO4J_PASSWORD")));
              Session destination = driver.session(SessionConfig.forDatabase(database))) {

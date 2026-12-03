@@ -82,8 +82,8 @@ public final class PostgresToMongoMigration {
             throw new IllegalArgumentException("MongoDB requires acknowledged writes");
         }
 
-        try (Connection source = DriverManager.getConnection(requiredEnvironment("DB_URL"),
-                requiredEnvironment("DB_USER"), requiredEnvironment("DB_PASSWORD"));
+        try (Connection source = DriverManager.getConnection(requiredEnvironment("POSTGRES_URL"),
+                requiredEnvironment("POSTGRES_USER"), requiredEnvironment("POSTGRES_PASSWORD"));
                 MongoClient client = MongoClients.create(settings)) {
             source.setReadOnly(true);
             source.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
