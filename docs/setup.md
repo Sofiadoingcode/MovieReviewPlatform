@@ -24,12 +24,15 @@ On the **first** start (empty volumes) PostgreSQL seeds its schema and data thro
 in the background, and the API starts on `http://localhost:8080` once the databases are
 healthy. The API serves movies without summaries until the model finishes downloading.
 
-MongoDB and Neo4j start empty; copy the PostgreSQL data into them with the existing
-recipes (run after the first `just up`, and again whenever the PostgreSQL data or
-schema changes):
+On the **first** start (empty volumes) PostgreSQL seeds its schema and data through
+`/docker-entrypoint-initdb.d`, and one-shot `migrate-mongo` / `migrate-graph`
+containers copy the PostgreSQL data into MongoDB and Neo4j before the API starts.
+The runners skip destinations that already hold data, so a repeated
+`docker compose up` (or a `down && up` with kept volumes) does not fail. To force a
+fresh copy, reset the destinations and re-run:
 
 ```bash
-just migrate-mongo
+just mongo-reset && just migrate-mongo
 just migrate-graph
 ```
 
@@ -146,7 +149,7 @@ its changes.
 
 ### Database roles
 
-`01-init.sql` creates two login roles besides the `postgres` superuser (which owns the tables). The application never connects as a superuser.
+`01-init.sql` creates two login roles besides the `postgres` superuser (which owns the tables). In docker compose the API and the migration containers connect as `postgres` for simplicity; when you run the API yourself, use `moviereview_app` instead.
 
 | Role | Privileges | Used by |
 |------|------------|---------|
@@ -194,9 +197,8 @@ The summaries live in a dedicated entity per database, not on the movie records:
 | MongoDB | `movieAiSummaries` collection (referenced by `movieId`, unique index) |
 | Neo4j | `(:movie)-[:has_summary]->(:movieAiSummary)` nodes |
 
-Both migrations copy the table, so after re-running `just migrate-mongo` /
-`just migrate-graph` (with reset destinations) the generated summaries are carried
-into MongoDB and Neo4j as well. The model is configurable:
+Both migrations copy the table, so summaries generated before a re-migration are
+carried into MongoDB and Neo4j as well. The model is configurable:
 
 ```bash
 OLLAMA_MODEL=qwen2.5:1.5b docker compose -f infra/docker/docker-compose.yml up -d

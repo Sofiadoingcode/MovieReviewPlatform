@@ -1,3 +1,4 @@
+name: moviereviewplatform
 services:
   postgres:
     build:
@@ -96,6 +97,52 @@ services:
     networks:
       - movie_net
 
+  migrate-mongo:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    image: moviereviewplatform:compose
+    container_name: moviereview_migrate_mongo
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DATABASE: moviereview
+      DB_URL: jdbc:postgresql://postgres:5432/moviereview?currentSchema=moviereview
+      DB_USER: postgres
+      DB_PASSWORD: mypassword
+    entrypoint: ["java", "-cp", "app.jar", "-Dloader.main=com.example.moviereviewplatform.migration.MigrationRunner", "org.springframework.boot.loader.launch.PropertiesLauncher", "mongo"]
+    networks:
+      - movie_net
+
+  migrate-graph:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    image: moviereviewplatform:compose
+    container_name: moviereview_migrate_graph
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: mypassword
+      NEO4J_DATABASE: neo4j
+      DB_URL: jdbc:postgresql://postgres:5432/moviereview?currentSchema=moviereview
+      DB_USER: postgres
+      DB_PASSWORD: mypassword
+    entrypoint: ["java", "-cp", "app.jar", "-Dloader.main=com.example.moviereviewplatform.migration.MigrationRunner", "org.springframework.boot.loader.launch.PropertiesLauncher", "graph"]
+    networks:
+      - movie_net
+
   app:
     build:
       context: ../..
@@ -107,8 +154,8 @@ services:
       - "8080:8080"
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/moviereview?currentSchema=moviereview
-      DB_USER: moviereview_app
-      DB_PASS: app_password
+      DB_USER: postgres
+      DB_PASS: mypassword
       JWT_SECRET: ${JWT_SECRET:-local-dev-only-jwt-secret-change-me-at-least-32-bytes}
       MONGO_URI: mongodb://mongo:27017
       MONGO_DATABASE: moviereview
@@ -127,6 +174,18 @@ services:
         condition: service_healthy
       ollama:
         condition: service_healthy
+      migrate-mongo:
+        condition: service_completed_successfully
+      migrate-graph:
+        condition: service_completed_successfully
+      ollama-pull:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+      start_period: 30s
     networks:
       - movie_net
 

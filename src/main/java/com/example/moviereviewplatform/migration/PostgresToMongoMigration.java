@@ -69,7 +69,7 @@ public final class PostgresToMongoMigration {
         }
     }
 
-    private static void run() throws Exception {
+    static void run() throws Exception {
         String databaseName = requiredEnvironment("MONGO_DATABASE");
         if (Set.of("admin", "config", "local").contains(databaseName)) {
             throw new IllegalArgumentException("A MongoDB system database cannot be used as the destination");

@@ -101,7 +101,7 @@ public final class PostgresToNeo4jMigration {
         }
     }
 
-    private static void run() throws Exception {
+    static void run() throws Exception {
         String database = requiredEnvironment("NEO4J_DATABASE");
         if (database.equalsIgnoreCase("system")) {
             throw new IllegalArgumentException("The Neo4j system database cannot be used as the destination");
