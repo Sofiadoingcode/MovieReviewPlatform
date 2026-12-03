@@ -20,7 +20,7 @@ info:
     token obtained from the login endpoint.
 servers:
 - url: http://localhost:8080/api/{db}
-  description: Local development server. Pick the database once with the `db` variable.
+  description: Local
   variables:
     db:
       default: postgres
