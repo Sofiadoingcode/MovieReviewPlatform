@@ -57,9 +57,11 @@ services:
       NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-mypassword}
     volumes: [neo4j_volume:/data]
     healthcheck:
-      test: ["CMD-SHELL", "cypher-shell -u $${NEO4J_USER} -p $${NEO4J_PASSWORD} 'RETURN 1'"]
+      test: ["CMD-SHELL", "cypher-shell -u ${NEO4J_USER:-neo4j} -p ${NEO4J_PASSWORD:-mypassword} 'RETURN 1'"]
       interval: 5s
-      retries: 20
+      timeout: 10s
+      retries: 40
+      start_period: 30s
 
   migrate-mongo:
     <<: *app-image

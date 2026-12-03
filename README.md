@@ -9,7 +9,7 @@ Movies / TV
 Browse movies
 Search for movies / TV
 View movie / tv details
-AI-generated movie summaries (local Ollama model, stored per database)
+AI-generated movie summaries (OpenCode API, stored per database)
 Genres, actors, directors and release information
 
 Users can:

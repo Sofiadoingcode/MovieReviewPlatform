@@ -6,6 +6,7 @@ import com.example.moviereviewplatform.database.DataAccess.Person;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,20 +25,19 @@ public class AiSummaryService {
     private final RestClient client;
     private final String model;
 
+    @Value("${app.ai.api-key:}")
+    private String apiKey;
+
     public AiSummaryService(@Value("${app.ai.base-url:https://opencode.ai/zen/go/v1}") String baseUrl,
-                            @Value("${app.ai.model:deepseek-v4.1-flash}") String model,
-                            @Value("${app.ai.api-key:}") String apiKey) {
+                            @Value("${app.ai.model:deepseek-v4.1-flash}") String model) {
         this.model = model;
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(Duration.ofSeconds(5));
         requestFactory.setReadTimeout(Duration.ofSeconds(90));
-        RestClient.Builder builder = RestClient.builder()
+        this.client = RestClient.builder()
                 .baseUrl(baseUrl)
-                .requestFactory(requestFactory);
-        if (!apiKey.isBlank()) {
-            builder.defaultHeaders(headers -> headers.setBearerAuth(apiKey));
-        }
-        this.client = builder.build();
+                .requestFactory(requestFactory)
+                .build();
     }
 
     public Optional<GeneratedSummary> generate(MovieDetails movie) {
@@ -45,6 +45,12 @@ public class AiSummaryService {
             ChatResponse response = client.post()
                     .uri("/chat/completions")
                     .contentType(MediaType.APPLICATION_JSON)
+                    .headers(headers -> {
+                        headers.set("x-opencode-session", UUID.randomUUID().toString());
+                        if (!apiKey.isBlank()) {
+                            headers.setBearerAuth(apiKey);
+                        }
+                    })
                     .body(new ChatRequest(model, List.of(new ChatMessage("user", promptFor(movie))), false))
                     .retrieve()
                     .body(ChatResponse.class);
