@@ -101,10 +101,44 @@ public final class PostgresToNeo4jMigration {
         }
     }
 
-    static void run() throws Exception {
+    private static String requiredEnvironment(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Set environment variable " + name);
+        }
+        return value;
+    }
+
+    private static String camelCase(String value) {
+        StringBuilder result = new StringBuilder();
+        boolean capitalize = false;
+        for (char character : value.toCharArray()) {
+            if (character == '_') {
+                capitalize = true;
+            } else {
+                result.append(capitalize ? Character.toUpperCase(character) : character);
+                capitalize = false;
+            }
+        }
+        return result.toString();
+    }
+
+    static boolean destinationIsEmpty() {
         String database = requiredEnvironment("NEO4J_DATABASE");
         if (database.equalsIgnoreCase("system")) {
             throw new IllegalArgumentException("The Neo4j system database cannot be used as the destination");
+        }
+        try (Driver driver = GraphDatabase.driver(requiredEnvironment("NEO4J_URI"),
+                AuthTokens.basic(requiredEnvironment("NEO4J_USER"), requiredEnvironment("NEO4J_PASSWORD")));
+             Session session = driver.session(SessionConfig.forDatabase(database))) {
+            return session.run("MATCH (n) RETURN count(n) AS count").single().get("count").asLong() == 0;
+        }
+    }
+
+    static void run() throws Exception {
+        String database = requiredEnvironment("NEO4J_DATABASE");
+        if (!destinationIsEmpty()) {
+            throw new IllegalStateException("Destination database is not empty");
         }
         try (Connection source = DriverManager.getConnection(requiredEnvironment("POSTGRES_URL"),
                 requiredEnvironment("POSTGRES_USER"), requiredEnvironment("POSTGRES_PASSWORD"));
@@ -114,10 +148,6 @@ public final class PostgresToNeo4jMigration {
             source.setReadOnly(true);
             source.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
             source.setAutoCommit(false);
-            long existing = destination.run("MATCH (n) RETURN count(n) AS count").single().get("count").asLong();
-            if (existing != 0) {
-                throw new IllegalStateException("Destination database is not empty");
-            }
             checkSourceSchema(source);
             for (NodeTable node : NODES) {
                 destination.run("CREATE CONSTRAINT IF NOT EXISTS FOR (n:" + node.label()
@@ -131,14 +161,6 @@ public final class PostgresToNeo4jMigration {
             }
             source.rollback();
         }
-    }
-
-    private static String requiredEnvironment(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("Set environment variable " + name);
-        }
-        return value;
     }
 
     static void checkSourceSchema(Connection source) throws SQLException {
@@ -294,17 +316,4 @@ public final class PostgresToNeo4jMigration {
         }
     }
 
-    private static String camelCase(String value) {
-        StringBuilder result = new StringBuilder();
-        boolean capitalize = false;
-        for (char character : value.toCharArray()) {
-            if (character == '_') {
-                capitalize = true;
-            } else {
-                result.append(capitalize ? Character.toUpperCase(character) : character);
-                capitalize = false;
-            }
-        }
-        return result.toString();
-    }
 }

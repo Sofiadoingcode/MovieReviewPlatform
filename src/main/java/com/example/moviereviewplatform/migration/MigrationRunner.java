@@ -1,16 +1,5 @@
 package com.example.moviereviewplatform.migration;
 
-import com.mongodb.ConnectionString;
-import com.mongodb.MongoClientSettings;
-import com.mongodb.client.MongoClient;
-import com.mongodb.client.MongoClients;
-import java.util.Set;
-import org.neo4j.driver.AuthTokens;
-import org.neo4j.driver.Driver;
-import org.neo4j.driver.GraphDatabase;
-import org.neo4j.driver.Session;
-import org.neo4j.driver.SessionConfig;
-
 public final class MigrationRunner {
 
     private MigrationRunner() {
@@ -22,9 +11,9 @@ public final class MigrationRunner {
                 throw new IllegalArgumentException("Usage: MigrationRunner <mongo|graph>");
             }
             switch (args[0]) {
-                case "mongo" -> runIfEmpty("MongoDB", MigrationRunner::mongoIsEmpty,
+                case "mongo" -> runIfEmpty("MongoDB", PostgresToMongoMigration::destinationIsEmpty,
                         PostgresToMongoMigration::run);
-                case "graph" -> runIfEmpty("Neo4j", MigrationRunner::graphIsEmpty,
+                case "graph" -> runIfEmpty("Neo4j", PostgresToNeo4jMigration::destinationIsEmpty,
                         PostgresToNeo4jMigration::run);
                 default -> throw new IllegalArgumentException("Usage: MigrationRunner <mongo|graph>");
             }
@@ -50,39 +39,5 @@ public final class MigrationRunner {
             return;
         }
         migration.run();
-    }
-
-    private static boolean mongoIsEmpty() {
-        String database = requiredEnvironment("MONGO_DATABASE");
-        if (Set.of("admin", "config", "local").contains(database)) {
-            throw new IllegalArgumentException("A MongoDB system database cannot be used as the destination");
-        }
-        MongoClientSettings settings = MongoClientSettings.builder()
-                .applyConnectionString(new ConnectionString(requiredEnvironment("MONGO_URI")))
-                .build();
-        try (MongoClient client = MongoClients.create(settings)) {
-            return client.getDatabase(database).listCollectionNames().first() == null;
-        }
-    }
-
-    private static boolean graphIsEmpty() {
-        String database = requiredEnvironment("NEO4J_DATABASE");
-        if (database.equalsIgnoreCase("system")) {
-            throw new IllegalArgumentException("The Neo4j system database cannot be used as the destination");
-        }
-        try (Driver driver = GraphDatabase.driver(requiredEnvironment("NEO4J_URI"),
-                AuthTokens.basic(requiredEnvironment("NEO4J_USER"), requiredEnvironment("NEO4J_PASSWORD")));
-                Session session = driver.session(SessionConfig.forDatabase(database))) {
-            return session.run("MATCH (n) RETURN count(n) AS count")
-                    .single().get("count").asLong() == 0;
-        }
-    }
-
-    private static String requiredEnvironment(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("Set environment variable " + name);
-        }
-        return value;
     }
 }

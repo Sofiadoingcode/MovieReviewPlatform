@@ -69,10 +69,43 @@ public final class PostgresToMongoMigration {
         }
     }
 
+    private static String requiredEnvironment(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Set environment variable " + name);
+        }
+        return value;
+    }
+
+    private static String camelCase(String value) {
+        StringBuilder result = new StringBuilder();
+        boolean capitalize = false;
+        for (char character : value.toCharArray()) {
+            if (character == '_') {
+                capitalize = true;
+            } else {
+                result.append(capitalize ? Character.toUpperCase(character) : character);
+                capitalize = false;
+            }
+        }
+        return result.toString();
+    }
+
+    static boolean destinationIsEmpty() {
+        String database = requiredEnvironment("MONGO_DATABASE");
+        if (Set.of("admin", "config", "local").contains(database)) {
+            throw new IllegalArgumentException("A MongoDB system database cannot be used as the destination");
+        }
+        try (MongoClient client = MongoClients.create(MongoClientSettings.builder()
+                .applyConnectionString(new ConnectionString(requiredEnvironment("MONGO_URI"))).build())) {
+            return client.getDatabase(database).listCollectionNames().first() == null;
+        }
+    }
+
     static void run() throws Exception {
         String databaseName = requiredEnvironment("MONGO_DATABASE");
-        if (Set.of("admin", "config", "local").contains(databaseName)) {
-            throw new IllegalArgumentException("A MongoDB system database cannot be used as the destination");
+        if (!destinationIsEmpty()) {
+            throw new IllegalStateException("Destination database is not empty");
         }
         MongoClientSettings settings = MongoClientSettings.builder()
                 .applyConnectionString(new ConnectionString(requiredEnvironment("MONGO_URI")))
@@ -89,9 +122,6 @@ public final class PostgresToMongoMigration {
             source.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
             source.setAutoCommit(false);
             MongoDatabase destination = client.getDatabase(databaseName);
-            if (destination.listCollectionNames().first() != null) {
-                throw new IllegalStateException("Destination database is not empty");
-            }
             checkSourceSchema(source);
             Map<String, Document> schemas = readSchemas();
             for (Table table : TABLES) {
@@ -99,14 +129,6 @@ public final class PostgresToMongoMigration {
             }
             source.rollback();
         }
-    }
-
-    private static String requiredEnvironment(String name) {
-        String value = System.getenv(name);
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("Set environment variable " + name);
-        }
-        return value;
     }
 
     private static Map<String, Document> readSchemas() throws Exception {
@@ -521,17 +543,4 @@ public final class PostgresToMongoMigration {
         }
     }
 
-    private static String camelCase(String value) {
-        StringBuilder result = new StringBuilder();
-        boolean capitalize = false;
-        for (char character : value.toCharArray()) {
-            if (character == '_') {
-                capitalize = true;
-            } else {
-                result.append(capitalize ? Character.toUpperCase(character) : character);
-                capitalize = false;
-            }
-        }
-        return result.toString();
-    }
 }
