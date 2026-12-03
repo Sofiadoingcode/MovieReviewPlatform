@@ -5,16 +5,27 @@ info:
   description: |
     REST API for browsing and reviewing movies.
 
-    Every data endpoint lives under `/api/{db}`, where `{db}` picks which of the
-    three databases serves the request: `postgres`, `mongo`, or `neo4j`. The
-    databases hold the same data (MongoDB and Neo4j are populated by the
-    migration recipes), so a client can switch `{db}` freely.
+    Every endpoint lives under `/api/{db}`, where `{db}` picks which of the
+    three databases serves the request: `postgres`, `mongo`, or `neo4j`.
+
+    `{db}` is a server variable, not a path parameter: it is chosen once for
+    the whole run (default `postgres`) and every request goes to that one
+    database. To test another database, change the variable and run again.
+    The databases hold the same data (MongoDB and Neo4j are populated by the
+    migration recipes), so runs against each are comparable.
+
+    Exception: `GET /movies/trending` always goes to PostgreSQL.
 
     All endpoints except `/auth/register` and `/auth/login` require a bearer
     token obtained from the login endpoint.
 servers:
-- url: http://localhost:8080
-  description: Local development server
+- url: http://localhost:8080/api/{db}
+  description: Local development server. Pick the database once with the `db` variable.
+  variables:
+    db:
+      default: postgres
+      enum: [postgres, mongo, neo4j]
+      description: The database every request in this run goes to.
 tags:
 - name: Auth
   description: Register, log in and log out.
@@ -40,14 +51,12 @@ security:
 - bearerJwt: []
 
 paths:
-  /api/{db}/auth/register:
+  /auth/register:
     post:
       tags: [Auth]
       operationId: register
       summary: Create an account
       security: []
-      parameters:
-      - $ref: "#/components/parameters/Db"
       requestBody:
         content:
           application/json:
@@ -64,14 +73,12 @@ paths:
         "409":
           description: Username is already taken.
 
-  /api/{db}/auth/login:
+  /auth/login:
     post:
       tags: [Auth]
       operationId: login
       summary: Log in
       security: []
-      parameters:
-      - $ref: "#/components/parameters/Db"
       requestBody:
         content:
           application/json:
@@ -88,26 +95,23 @@ paths:
         "401":
           description: Invalid username or password.
 
-  /api/{db}/auth/logout:
+  /auth/logout:
     post:
       tags: [Auth]
       operationId: logout
       summary: Log out
       description: Statelessness makes this a no-op; clients simply drop the token.
       security: []
-      parameters:
-      - $ref: "#/components/parameters/Db"
       responses:
         "204":
           description: Logged out.
 
-  /api/{db}/movies:
+  /movies:
     get:
       tags: [Movies]
       operationId: listMovies
       summary: List or search movies
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/SearchQuery"
       - $ref: "#/components/parameters/Page"
       - $ref: "#/components/parameters/Size"
@@ -125,8 +129,6 @@ paths:
       operationId: createMovie
       summary: Create a movie
       description: Admin only.
-      parameters:
-      - $ref: "#/components/parameters/Db"
       requestBody:
         content:
           application/json:
@@ -145,7 +147,7 @@ paths:
         "403":
           description: Admin role required.
 
-  /api/{db}/movies/{movieId}:
+  /movies/{movieId}:
     get:
       tags: [Movies]
       operationId: getMovie
@@ -157,7 +159,6 @@ paths:
         a movie and stored afterwards. It is null while the model is
         unavailable, without failing the request.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/MovieId"
       responses:
         "200":
@@ -176,7 +177,6 @@ paths:
       summary: Delete a movie
       description: Admin only.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/MovieId"
       responses:
         "204":
@@ -188,7 +188,7 @@ paths:
         "404":
           description: Movie not found.
 
-  /api/{db}/movies/{movieId}/ai-summary:
+  /movies/{movieId}/ai-summary:
     post:
       tags: [Movies]
       operationId: regenerateMovieAiSummary
@@ -197,7 +197,6 @@ paths:
         Admin only. Asks the local Ollama model for a fresh summary and
         replaces the stored one.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/MovieId"
       responses:
         "200":
@@ -215,13 +214,12 @@ paths:
         "502":
           description: The local model is unavailable.
 
-  /api/{db}/movies/{movieId}/reviews:
+  /movies/{movieId}/reviews:
     get:
       tags: [Reviews]
       operationId: listMovieReviews
       summary: List the reviews of a movie
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/MovieId"
       - $ref: "#/components/parameters/Page"
       - $ref: "#/components/parameters/Size"
@@ -240,7 +238,6 @@ paths:
       summary: Review a movie
       description: One review per user per movie.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/MovieId"
       requestBody:
         content:
@@ -260,13 +257,12 @@ paths:
         "409":
           description: You already reviewed this movie.
 
-  /api/{db}/movies/{movieId}/reviews/{reviewId}:
+  /movies/{movieId}/reviews/{reviewId}:
     get:
       tags: [Reviews]
       operationId: getMovieReview
       summary: Get one review
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/MovieId"
       - $ref: "#/components/parameters/ReviewId"
       responses:
@@ -281,14 +277,13 @@ paths:
         "404":
           description: Movie or review not found.
 
-  /api/{db}/movies/{movieId}/imdb-rating:
+  /movies/{movieId}/imdb-rating:
     get:
       tags: [Movies]
       operationId: getImdbRating
       summary: IMDb rating from OMDb
       description: Looks the movie up on OMDb by title and release year.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/MovieId"
       responses:
         "200":
@@ -304,13 +299,12 @@ paths:
         "502":
           description: OMDb could not be reached, or no API key is configured.
 
-  /api/{db}/movies/{movieId}/average-rating:
+  /movies/{movieId}/average-rating:
     get:
       tags: [Movies]
       operationId: getAverageRating
       summary: Average of the stored reviews
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/MovieId"
       responses:
         "200":
@@ -330,10 +324,13 @@ paths:
         "404":
           description: Movie not found.
 
-  /api/postgres/movies/trending:
+  /movies/trending:
     get:
       tags: [Statistics]
       operationId: listTrendingMovies
+      servers:
+      - url: http://localhost:8080/api/postgres
+        description: PostgreSQL only, whatever database the rest of the collection uses.
       summary: Trending movies
       description: Watchlist additions of the last 24 hours, ordered by count and then movie ID. PostgreSQL only.
       responses:
@@ -357,13 +354,12 @@ paths:
         "401":
           description: Authentication required.
 
-  /api/{db}/actors/{actorId}:
+  /actors/{actorId}:
     get:
       tags: [Actors]
       operationId: getActor
       summary: Get an actor
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/ActorId"
       responses:
         "200":
@@ -377,13 +373,12 @@ paths:
         "404":
           description: Actor not found.
 
-  /api/{db}/actors/{actorId}/movies:
+  /actors/{actorId}/movies:
     get:
       tags: [Actors]
       operationId: listActorMovies
       summary: List the movies of an actor
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/ActorId"
       responses:
         "200":
@@ -397,13 +392,12 @@ paths:
         "401":
           description: Authentication required.
 
-  /api/{db}/creators/{creatorId}:
+  /creators/{creatorId}:
     get:
       tags: [Creators]
       operationId: getCreator
       summary: Get a creator
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/CreatorId"
       responses:
         "200":
@@ -417,13 +411,12 @@ paths:
         "404":
           description: Creator not found.
 
-  /api/{db}/creators/{creatorId}/movies:
+  /creators/{creatorId}/movies:
     get:
       tags: [Creators]
       operationId: listCreatorMovies
       summary: List the movies of a creator
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/CreatorId"
       responses:
         "200":
@@ -437,14 +430,13 @@ paths:
         "401":
           description: Authentication required.
 
-  /api/{db}/users/{userId}:
+  /users/{userId}:
     get:
       tags: [Users]
       operationId: getUser
       summary: Get a user
       description: You can only access your own account.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/UserId"
       responses:
         "200":
@@ -465,7 +457,6 @@ paths:
       summary: Rename or change password
       description: You can only update your own account.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/UserId"
       requestBody:
         content:
@@ -492,7 +483,6 @@ paths:
       summary: Delete your account
       description: You can only delete your own account.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/UserId"
       responses:
         "204":
@@ -504,13 +494,12 @@ paths:
         "404":
           description: User not found.
 
-  /api/{db}/users/{userId}/subscriptions:
+  /users/{userId}/subscriptions:
     get:
       tags: [Subscriptions]
       operationId: listUserSubscriptions
       summary: List a user's subscriptions
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/UserId"
       - name: status
         in: query
@@ -535,7 +524,6 @@ paths:
       operationId: createUserSubscription
       summary: Subscribe a user to a plan
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/UserId"
       requestBody:
         content:
@@ -555,13 +543,12 @@ paths:
         "404":
           description: User or plan not found.
 
-  /api/{db}/users/{userId}/subscriptions/{subscriptionId}:
+  /users/{userId}/subscriptions/{subscriptionId}:
     get:
       tags: [Subscriptions]
       operationId: getUserSubscription
       summary: Get one subscription
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/UserId"
       - $ref: "#/components/parameters/SubscriptionId"
       responses:
@@ -576,13 +563,11 @@ paths:
         "404":
           description: Subscription not found.
 
-  /api/{db}/subscription-plans:
+  /subscription-plans:
     get:
       tags: [Subscription plans]
       operationId: listSubscriptionPlans
       summary: List subscription plans
-      parameters:
-      - $ref: "#/components/parameters/Db"
       responses:
         "200":
           description: All plans.
@@ -595,14 +580,13 @@ paths:
         "401":
           description: Authentication required.
 
-  /api/{db}/watchlists/{watchlistId}/movies:
+  /watchlists/{watchlistId}/movies:
     post:
       tags: [Watchlists]
       operationId: addMovieToWatchlist
       summary: Add a movie to a watchlist
       description: The watchlist must belong to the token's user.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/WatchlistId"
       requestBody:
         content:
@@ -626,14 +610,13 @@ paths:
         "409":
           description: Movie is already in this watchlist.
 
-  /api/{db}/watchlists/{watchlistId}/movies/{movieId}:
+  /watchlists/{watchlistId}/movies/{movieId}:
     delete:
       tags: [Watchlists]
       operationId: removeMovieFromWatchlist
       summary: Remove a movie from a watchlist
       description: The watchlist must belong to the token's user.
       parameters:
-      - $ref: "#/components/parameters/Db"
       - $ref: "#/components/parameters/WatchlistId"
       - $ref: "#/components/parameters/MovieId"
       responses:
@@ -655,14 +638,6 @@ components:
       description: Token from the login endpoint.
 
   parameters:
-    Db:
-      name: db
-      in: path
-      required: true
-      description: The database that serves the request.
-      schema:
-        type: string
-        enum: [postgres, mongo, neo4j]
     UserId:
       name: userId
       in: path
