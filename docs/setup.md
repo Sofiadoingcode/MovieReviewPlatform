@@ -11,12 +11,12 @@ How to get MovieReviewPlatform running locally.
 
 ## 1. Start the stack
 
-`infra/docker/docker-compose.yml` defines the whole local stack: PostgreSQL, MongoDB,
+`../infra/docker/docker-compose.local.yml` defines the whole local stack: PostgreSQL, MongoDB,
 Neo4j, an Ollama LLM server (with a one-shot `ollama-pull` container that downloads the
 model), and the Spring Boot API.
 
 ```bash
-just up          # or: docker compose -f infra/docker/docker-compose.yml up -d --build
+just up          # or: docker compose -f infra/docker/docker-compose.local.yml up -d --build
 ```
 
 On the **first** start (empty volumes) PostgreSQL seeds its schema and data through
@@ -201,7 +201,7 @@ Both migrations copy the table, so summaries generated before a re-migration are
 carried into MongoDB and Neo4j as well. The model is configurable:
 
 ```bash
-OLLAMA_MODEL=qwen2.5:1.5b docker compose -f infra/docker/docker-compose.yml up -d
+OLLAMA_MODEL=qwen2.5:1.5b docker compose -f infra/docker/docker-compose.local.yml up -d
 ```
 
 To run the API **outside** compose (e.g. from your IDE), start the databases and

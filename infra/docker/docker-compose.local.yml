@@ -1,0 +1,109 @@
+name: moviereviewplatform-local
+
+services:
+  postgres:
+    container_name: moviereview_db
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM postgres:18
+        RUN apt-get update && apt-get install -y --no-install-recommends postgresql-18-cron && rm -rf /var/lib/apt/lists/*
+    command: postgres -c shared_preload_libraries=pg_cron -c cron.database_name=moviereview
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: moviereview
+    volumes:
+      - pg_volume:/var/lib/postgresql
+      - ../db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: pg_isready -U ${DB_USER} -d moviereview
+      interval: 5s
+      retries: 20
+
+  mongo:
+    container_name: moviereview_mongo
+    image: mongo:8
+    ports: ["27017:27017"]
+    volumes: [mongo_volume:/data/db]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"]
+      interval: 5s
+      retries: 20
+
+  neo4j:
+    container_name: moviereview_neo4j
+    image: neo4j:5
+    ports: ["7474:7474", "7687:7687"]
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
+    volumes: [neo4j_volume:/data]
+    healthcheck:
+      test: cypher-shell -u ${NEO4J_USER} -p ${NEO4J_PASSWORD} 'RETURN 1'
+      interval: 5s
+      retries: 20
+
+  ollama:
+    container_name: moviereview_ollama
+    image: ollama/ollama:0.40.19
+    ports: ["11434:11434"]
+    volumes: [ollama_volume:/root/.ollama]
+    healthcheck:
+      test: ollama list
+      interval: 5s
+      retries: 20
+
+  ollama-pull:
+    container_name: moviereview_ollama_pull
+    image: ollama/ollama:0.40.19
+    depends_on:
+      ollama: { condition: service_healthy }
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama show ${OLLAMA_MODEL} >/dev/null 2>&1 || ollama pull ${OLLAMA_MODEL}"]
+
+  migrate-mongo:
+    container_name: moviereview_migrate_mongo
+    build: { context: ../.., dockerfile: infra/docker/Dockerfile }
+    image: moviereviewplatform
+    env_file: ../../.env
+    environment: &local-hosts
+      DB_URL: jdbc:postgresql://postgres:5432/moviereview?currentSchema=moviereview
+      DB_PASSWORD: ${DB_PASS}
+      MONGO_URI: mongodb://mongo:27017
+      NEO4J_URI: bolt://neo4j:7687
+      OLLAMA_BASE_URL: http://ollama:11434
+    depends_on:
+      postgres: { condition: service_healthy }
+      mongo: { condition: service_healthy }
+    entrypoint: ["java", "-cp", "app.jar", "-Dloader.main=com.example.moviereviewplatform.migration.MigrationRunner", "org.springframework.boot.loader.launch.PropertiesLauncher", "mongo"]
+
+  migrate-graph:
+    container_name: moviereview_migrate_graph
+    build: { context: ../.., dockerfile: infra/docker/Dockerfile }
+    image: moviereviewplatform
+    env_file: ../../.env
+    environment: *local-hosts
+    depends_on:
+      postgres: { condition: service_healthy }
+      neo4j: { condition: service_healthy }
+    entrypoint: ["java", "-cp", "app.jar", "-Dloader.main=com.example.moviereviewplatform.migration.MigrationRunner", "org.springframework.boot.loader.launch.PropertiesLauncher", "graph"]
+
+  app:
+    container_name: moviereview_app
+    build: { context: ../.., dockerfile: infra/docker/Dockerfile }
+    image: moviereviewplatform
+    ports: ["8080:8080"]
+    env_file: ../../.env
+    environment: *local-hosts
+    depends_on:
+      ollama-pull: { condition: service_completed_successfully }
+      migrate-mongo: { condition: service_completed_successfully }
+      migrate-graph: { condition: service_completed_successfully }
+
+volumes:
+  pg_volume:
+  mongo_volume:
+  neo4j_volume:
+  ollama_volume:

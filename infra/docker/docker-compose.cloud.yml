@@ -1,0 +1,62 @@
+name: moviereviewplatform-cloud
+
+services:
+  ollama:
+    container_name: moviereview_ollama
+    image: ollama/ollama:0.40.19
+    ports: ["11434:11434"]
+    volumes: [ollama_volume:/root/.ollama]
+    healthcheck:
+      test: ollama list
+      interval: 5s
+      retries: 20
+
+  ollama-pull:
+    container_name: moviereview_ollama_pull
+    image: ollama/ollama:0.40.19
+    depends_on:
+      ollama: { condition: service_healthy }
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama show ${OLLAMA_MODEL} >/dev/null 2>&1 || ollama pull ${OLLAMA_MODEL}"]
+
+  migrate-mongo:
+    container_name: moviereview_migrate_mongo
+    build: { context: ../.., dockerfile: infra/docker/Dockerfile }
+    image: moviereviewplatform
+    environment: &cloud
+      DB_URL: ${CLOUD_DB_URL}
+      DB_USER: ${CLOUD_DB_USER}
+      DB_PASS: ${CLOUD_DB_PASS}
+      DB_PASSWORD: ${CLOUD_DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      MONGO_URI: ${CLOUD_MONGO_URI}
+      MONGO_DATABASE: ${MONGO_DATABASE}
+      NEO4J_URI: ${CLOUD_NEO4J_URI}
+      NEO4J_USER: ${CLOUD_NEO4J_USER}
+      NEO4J_PASSWORD: ${CLOUD_NEO4J_PASSWORD}
+      NEO4J_DATABASE: ${NEO4J_DATABASE}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL}
+    entrypoint: ["java", "-cp", "app.jar", "-Dloader.main=com.example.moviereviewplatform.migration.MigrationRunner", "org.springframework.boot.loader.launch.PropertiesLauncher", "mongo"]
+
+  migrate-graph:
+    container_name: moviereview_migrate_graph
+    build: { context: ../.., dockerfile: infra/docker/Dockerfile }
+    image: moviereviewplatform
+    environment: *cloud
+    entrypoint: ["java", "-cp", "app.jar", "-Dloader.main=com.example.moviereviewplatform.migration.MigrationRunner", "org.springframework.boot.loader.launch.PropertiesLauncher", "graph"]
+
+  app:
+    container_name: moviereview_app
+    build: { context: ../.., dockerfile: infra/docker/Dockerfile }
+    image: moviereviewplatform
+    ports: ["8080:8080"]
+    environment: *cloud
+    depends_on:
+      ollama-pull: { condition: service_completed_successfully }
+      migrate-mongo: { condition: service_completed_successfully }
+      migrate-graph: { condition: service_completed_successfully }
+
+volumes:
+  ollama_volume:
