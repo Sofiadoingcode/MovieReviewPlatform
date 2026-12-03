@@ -92,8 +92,16 @@ services:
         condition: service_healthy
     environment:
       OLLAMA_HOST: http://ollama:11434
-    entrypoint: ["ollama"]
-    command: ["pull", "${OLLAMA_MODEL:-llama3.2:1b}"]
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+        - |
+          if ollama show "$$OLLAMA_MODEL" >/dev/null 2>&1; then
+            echo "Model $$OLLAMA_MODEL already present - skipping download"
+          else
+            echo "Model $$OLLAMA_MODEL not found - pulling"
+            ollama pull "$$OLLAMA_MODEL"
+          fi
     networks:
       - movie_net
 
@@ -110,7 +118,7 @@ services:
       mongo:
         condition: service_healthy
     environment:
-      MONGO_URI: mongodb://mongo:27017
+      MONGO_URI: mongodb+srv://sofiamathildeprivat_db_user:rOfQnit5gBlrAuO3@moviereview.qo9ufww.mongodb.net/
       MONGO_DATABASE: moviereview
       DB_URL: jdbc:postgresql://postgres:5432/moviereview?currentSchema=moviereview
       DB_USER: postgres
