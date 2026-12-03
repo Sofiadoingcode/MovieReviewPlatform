@@ -2,330 +2,52 @@ openapi: 3.1.0
 info:
   title: MovieReviewPlatform API
   version: 2.1.0
+  description: |
+    REST API for browsing and reviewing movies.
+
+    Every data endpoint lives under `/api/{db}`, where `{db}` picks which of the
+    three databases serves the request: `postgres`, `mongo`, or `neo4j`. The
+    databases hold the same data (MongoDB and Neo4j are populated by the
+    migration recipes), so a client can switch `{db}` freely.
+
+    All endpoints except `/auth/register` and `/auth/login` require a bearer
+    token obtained from the login endpoint.
 servers:
 - url: http://localhost:8080
-  description: Generated server url
+  description: Local development server
+tags:
+- name: Auth
+  description: Register, log in and log out.
+- name: Movies
+  description: Browse, search, create and delete movies, plus ratings and AI summaries.
+- name: Reviews
+  description: Read and write movie reviews.
+- name: Watchlists
+  description: Add and remove movies on a user's watchlist.
+- name: Users
+  description: Manage your own account.
+- name: Subscriptions
+  description: List and create user subscriptions.
+- name: Subscription plans
+  description: The plans users can subscribe to.
+- name: Actors
+  description: Actors and the movies they appear in.
+- name: Creators
+  description: Directors and other creators, and their movies.
+- name: Statistics
+  description: Aggregated movie statistics (PostgreSQL only).
+security:
+- bearerJwt: []
+
 paths:
-  /api/{db}/users/{userId}:
-    get:
-      tags:
-      - user-controller
-      operationId: get
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: userId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/UserResponse"
-    put:
-      tags:
-      - user-controller
-      operationId: update
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: userId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/UpdateUserRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/UserResponse"
-    delete:
-      tags:
-      - user-controller
-      operationId: delete
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: userId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "204":
-          description: No Content
-  /api/{db}/users/{userId}/subscriptions:
-    get:
-      tags:
-      - user-subscription-controller
-      operationId: list
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: userId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      - name: status
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - ACTIVE
-          - EXPIRED
-          - CANCELLED
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/UserSubscriptionDto"
-    post:
-      tags:
-      - user-subscription-controller
-      operationId: create
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: userId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateSubscriptionRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/UserSubscriptionDto"
-  /api/{db}/movies:
-    get:
-      tags:
-      - movie-controller
-      operationId: list_1
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: q
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 0
-          minimum: 0
-      - name: size
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 20
-          maximum: 100
-          minimum: 1
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/PageResponseMovieSummary"
-    post:
-      tags:
-      - movie-controller
-      operationId: create_1
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateMovieRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/MovieDetails"
-  /api/{db}/movies/{movieId}/reviews:
-    get:
-      tags:
-      - review-controller
-      operationId: list_2
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: movieId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 0
-          minimum: 0
-      - name: size
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 20
-          maximum: 100
-          minimum: 1
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/PageResponseMovieReview"
-    post:
-      tags:
-      - review-controller
-      operationId: create_2
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: movieId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateReviewRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/ReviewResponse"
   /api/{db}/auth/register:
     post:
-      tags:
-      - auth-controller
+      tags: [Auth]
       operationId: register
+      summary: Create an account
+      security: []
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
+      - $ref: "#/components/parameters/Db"
       requestBody:
         content:
           application/json:
@@ -334,44 +56,22 @@ paths:
         required: true
       responses:
         "200":
-          description: OK
+          description: Account created; a login token is returned.
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/AuthResponse"
-  /api/{db}/auth/logout:
-    post:
-      tags:
-      - auth-controller
-      operationId: logout
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      responses:
-        "204":
-          description: No Content
+        "409":
+          description: Username is already taken.
+
   /api/{db}/auth/login:
     post:
-      tags:
-      - auth-controller
+      tags: [Auth]
       operationId: login
+      summary: Log in
+      security: []
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
+      - $ref: "#/components/parameters/Db"
       requestBody:
         content:
           application/json:
@@ -380,235 +80,241 @@ paths:
         required: true
       responses:
         "200":
-          description: OK
+          description: Credentials accepted; use the returned token as a bearer token.
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/AuthResponse"
-  /api/{db}/users/{userId}/subscriptions/{subscriptionId}:
-    get:
-      tags:
-      - user-subscription-controller
-      operationId: get_1
+        "401":
+          description: Invalid username or password.
+
+  /api/{db}/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Log out
+      description: Statelessness makes this a no-op; clients simply drop the token.
+      security: []
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: userId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      - name: subscriptionId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/UserSubscriptionDto"
-  /api/{db}/subscription-plans:
-    get:
-      tags:
-      - subscription-plan-controller
-      operationId: list_3
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/SubscriptionPlanDto"
-  /api/{db}/movies/{movieId}:
-    get:
-      tags:
-      - movie-controller
-      operationId: get_2
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: movieId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/MovieDetails"
-    delete:
-      tags:
-      - movie-controller
-      operationId: delete_1
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: movieId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
+      - $ref: "#/components/parameters/Db"
       responses:
         "204":
-          description: No Content
-  /api/{db}/movies/{movieId}/ai-summary:
-    post:
-      tags:
-      - movie-controller
-      operationId: regenerateAiSummary
+          description: Logged out.
+
+  /api/{db}/movies:
+    get:
+      tags: [Movies]
+      operationId: listMovies
+      summary: List or search movies
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: movieId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/SearchQuery"
+      - $ref: "#/components/parameters/Page"
+      - $ref: "#/components/parameters/Size"
       responses:
         "200":
-          description: OK
+          description: A page of movies.
           content:
-            '*/*':
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoviePage"
+        "401":
+          description: Authentication required.
+    post:
+      tags: [Movies]
+      operationId: createMovie
+      summary: Create a movie
+      description: Admin only.
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMovieRequest"
+        required: true
+      responses:
+        "201":
+          description: Movie created.
+          content:
+            application/json:
               schema:
                 $ref: "#/components/schemas/MovieDetails"
-  /api/{db}/movies/{movieId}/reviews/{reviewId}:
+        "401":
+          description: Authentication required.
+        "403":
+          description: Admin role required.
+
+  /api/{db}/movies/{movieId}:
     get:
-      tags:
-      - review-controller
-      operationId: get_3
+      tags: [Movies]
+      operationId: getMovie
+      summary: Get movie details
+      description: |
+        Returns one movie with its cast, creators and genres.
+
+        `aiSummary` is generated by the local Ollama model on the first view of
+        a movie and stored afterwards. It is null while the model is
+        unavailable, without failing the request.
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: movieId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      - name: reviewId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/MovieId"
       responses:
         "200":
-          description: OK
+          description: Movie details.
           content:
-            '*/*':
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieDetails"
+        "401":
+          description: Authentication required.
+        "404":
+          description: Movie not found.
+    delete:
+      tags: [Movies]
+      operationId: deleteMovie
+      summary: Delete a movie
+      description: Admin only.
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/MovieId"
+      responses:
+        "204":
+          description: Movie deleted.
+        "401":
+          description: Authentication required.
+        "403":
+          description: Admin role required.
+        "404":
+          description: Movie not found.
+
+  /api/{db}/movies/{movieId}/ai-summary:
+    post:
+      tags: [Movies]
+      operationId: regenerateMovieAiSummary
+      summary: Regenerate the AI summary
+      description: |
+        Admin only. Asks the local Ollama model for a fresh summary and
+        replaces the stored one.
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/MovieId"
+      responses:
+        "200":
+          description: Movie details with the new summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovieDetails"
+        "401":
+          description: Authentication required.
+        "403":
+          description: Admin role required.
+        "404":
+          description: Movie not found.
+        "502":
+          description: The local model is unavailable.
+
+  /api/{db}/movies/{movieId}/reviews:
+    get:
+      tags: [Reviews]
+      operationId: listMovieReviews
+      summary: List the reviews of a movie
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/MovieId"
+      - $ref: "#/components/parameters/Page"
+      - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: A page of reviews, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewPage"
+        "401":
+          description: Authentication required.
+    post:
+      tags: [Reviews]
+      operationId: createMovieReview
+      summary: Review a movie
+      description: One review per user per movie.
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/MovieId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewRequest"
+        required: true
+      responses:
+        "201":
+          description: Review created for the token's user.
+          content:
+            application/json:
               schema:
                 $ref: "#/components/schemas/ReviewResponse"
+        "401":
+          description: Authentication required.
+        "409":
+          description: You already reviewed this movie.
+
+  /api/{db}/movies/{movieId}/reviews/{reviewId}:
+    get:
+      tags: [Reviews]
+      operationId: getMovieReview
+      summary: Get one review
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/MovieId"
+      - $ref: "#/components/parameters/ReviewId"
+      responses:
+        "200":
+          description: The review.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewResponse"
+        "401":
+          description: Authentication required.
+        "404":
+          description: Movie or review not found.
+
   /api/{db}/movies/{movieId}/imdb-rating:
     get:
-      tags:
-      - movie-controller
-      operationId: imdbRating
+      tags: [Movies]
+      operationId: getImdbRating
+      summary: IMDb rating from OMDb
+      description: Looks the movie up on OMDb by title and release year.
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: movieId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/MovieId"
       responses:
         "200":
-          description: OK
+          description: IMDb rating information.
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/ImdbRating"
+        "401":
+          description: Authentication required.
+        "404":
+          description: Movie not found on OMDb.
+        "502":
+          description: OMDb could not be reached, or no API key is configured.
+
   /api/{db}/movies/{movieId}/average-rating:
     get:
-      tags:
-      - movie-controller
-      operationId: averageRating
-      description: Returns the review average, or null when the movie has no reviews.
+      tags: [Movies]
+      operationId: getAverageRating
+      summary: Average of the stored reviews
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: movieId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/MovieId"
       responses:
         "200":
-          description: Average rating
+          description: The movie's average rating; null when the movie has no reviews.
           content:
             application/json:
               schema:
@@ -618,20 +324,21 @@ paths:
                     type: integer
                     format: int32
                   averageRating:
-                    type: [number, "null"]
+                    type: ["number", "null"]
         "401":
-          description: Authentication required
+          description: Authentication required.
         "404":
-          description: Movie not found
+          description: Movie not found.
+
   /api/postgres/movies/trending:
     get:
-      tags:
-      - postgres-movie-statistics-controller
-      operationId: trending
-      description: Watchlist additions in the last 24 hours, ordered by count descending and movie ID.
+      tags: [Statistics]
+      operationId: listTrendingMovies
+      summary: Trending movies
+      description: Watchlist additions of the last 24 hours, ordered by count and then movie ID. PostgreSQL only.
       responses:
         "200":
-          description: Trending movies
+          description: Trending movies with their appearance counts.
           content:
             application/json:
               schema:
@@ -648,144 +355,255 @@ paths:
                       type: integer
                       format: int64
         "401":
-          description: Authentication required
-  /api/{db}/creators/{creatorId}:
-    get:
-      tags:
-      - creator-controller
-      operationId: get_4
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: creatorId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/Person"
-  /api/{db}/creators/{creatorId}/movies:
-    get:
-      tags:
-      - creator-controller
-      operationId: movies
-      parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: creatorId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/MovieSummary"
+          description: Authentication required.
+
   /api/{db}/actors/{actorId}:
     get:
-      tags:
-      - actor-controller
-      operationId: get_5
+      tags: [Actors]
+      operationId: getActor
+      summary: Get an actor
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: actorId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/ActorId"
       responses:
         "200":
-          description: OK
+          description: The actor.
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/Person"
+        "401":
+          description: Authentication required.
+        "404":
+          description: Actor not found.
+
   /api/{db}/actors/{actorId}/movies:
     get:
-      tags:
-      - actor-controller
-      operationId: movies_1
+      tags: [Actors]
+      operationId: listActorMovies
+      summary: List the movies of an actor
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: actorId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/ActorId"
       responses:
         "200":
-          description: OK
+          description: The actor's movies.
           content:
-            '*/*':
+            application/json:
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/MovieSummary"
-  /api/{db}/watchlists/{watchlistId}/movies:
-    post:
-      tags:
-      - watchlist-controller
-      operationId: addMovie
+        "401":
+          description: Authentication required.
+
+  /api/{db}/creators/{creatorId}:
+    get:
+      tags: [Creators]
+      operationId: getCreator
+      summary: Get a creator
       parameters:
-      - name: db
-        in: path
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/CreatorId"
+      responses:
+        "200":
+          description: The creator.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+        "401":
+          description: Authentication required.
+        "404":
+          description: Creator not found.
+
+  /api/{db}/creators/{creatorId}/movies:
+    get:
+      tags: [Creators]
+      operationId: listCreatorMovies
+      summary: List the movies of a creator
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/CreatorId"
+      responses:
+        "200":
+          description: The creator's movies.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MovieSummary"
+        "401":
+          description: Authentication required.
+
+  /api/{db}/users/{userId}:
+    get:
+      tags: [Users]
+      operationId: getUser
+      summary: Get a user
+      description: You can only access your own account.
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: The user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: Authentication required.
+        "403":
+          description: Not your account.
+        "404":
+          description: User not found.
+    put:
+      tags: [Users]
+      operationId: updateUser
+      summary: Rename or change password
+      description: You can only update your own account.
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/UserId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
         required: true
+      responses:
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: Authentication required.
+        "403":
+          description: Not your account.
+        "409":
+          description: Username is already taken.
+    delete:
+      tags: [Users]
+      operationId: deleteUser
+      summary: Delete your account
+      description: You can only delete your own account.
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/UserId"
+      responses:
+        "204":
+          description: User deleted.
+        "401":
+          description: Authentication required.
+        "403":
+          description: Not your account.
+        "404":
+          description: User not found.
+
+  /api/{db}/users/{userId}/subscriptions:
+    get:
+      tags: [Subscriptions]
+      operationId: listUserSubscriptions
+      summary: List a user's subscriptions
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/UserId"
+      - name: status
+        in: query
+        required: false
+        description: Only subscriptions in this status.
         schema:
           type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: watchlistId
-        in: path
+          enum: [ACTIVE, EXPIRED, CANCELLED]
+      responses:
+        "200":
+          description: The user's subscriptions, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserSubscriptionDto"
+        "401":
+          description: Authentication required.
+    post:
+      tags: [Subscriptions]
+      operationId: createUserSubscription
+      summary: Subscribe a user to a plan
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/UserId"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubscriptionRequest"
         required: true
-        schema:
-          type: integer
-          format: int32
+      responses:
+        "200":
+          description: The created subscription.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSubscriptionDto"
+        "401":
+          description: Authentication required.
+        "404":
+          description: User or plan not found.
+
+  /api/{db}/users/{userId}/subscriptions/{subscriptionId}:
+    get:
+      tags: [Subscriptions]
+      operationId: getUserSubscription
+      summary: Get one subscription
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/UserId"
+      - $ref: "#/components/parameters/SubscriptionId"
+      responses:
+        "200":
+          description: The subscription.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSubscriptionDto"
+        "401":
+          description: Authentication required.
+        "404":
+          description: Subscription not found.
+
+  /api/{db}/subscription-plans:
+    get:
+      tags: [Subscription plans]
+      operationId: listSubscriptionPlans
+      summary: List subscription plans
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      responses:
+        "200":
+          description: All plans.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionPlanDto"
+        "401":
+          description: Authentication required.
+
+  /api/{db}/watchlists/{watchlistId}/movies:
+    post:
+      tags: [Watchlists]
+      operationId: addMovieToWatchlist
+      summary: Add a movie to a watchlist
+      description: The watchlist must belong to the token's user.
+      parameters:
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/WatchlistId"
       requestBody:
         content:
           application/json:
@@ -794,88 +612,164 @@ paths:
         required: true
       responses:
         "201":
-          description: Movie added to the watchlist
+          description: Movie added to the watchlist.
           content:
-            '*/*':
+            application/json:
               schema:
                 $ref: "#/components/schemas/WatchlistMovieResponse"
+        "401":
+          description: Authentication required.
         "403":
-          description: The watchlist belongs to another user
+          description: The watchlist belongs to another user.
         "404":
-          description: Watchlist or movie not found
+          description: Watchlist or movie not found.
         "409":
-          description: Movie is already in this watchlist
+          description: Movie is already in this watchlist.
+
   /api/{db}/watchlists/{watchlistId}/movies/{movieId}:
     delete:
-      tags:
-      - watchlist-controller
-      operationId: removeMovie
+      tags: [Watchlists]
+      operationId: removeMovieFromWatchlist
+      summary: Remove a movie from a watchlist
+      description: The watchlist must belong to the token's user.
       parameters:
-      - name: db
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - postgres
-          - mongo
-          - neo4j
-      - name: watchlistId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      - name: movieId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
+      - $ref: "#/components/parameters/Db"
+      - $ref: "#/components/parameters/WatchlistId"
+      - $ref: "#/components/parameters/MovieId"
       responses:
         "204":
-          description: Movie removed from the watchlist
+          description: Movie removed from the watchlist.
+        "401":
+          description: Authentication required.
         "403":
-          description: The watchlist belongs to another user
+          description: The watchlist belongs to another user.
         "404":
-          description: Watchlist not found, or movie is not in this watchlist
+          description: Watchlist not found, or the movie is not in this watchlist.
+
 components:
+  securitySchemes:
+    bearerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token from the login endpoint.
+
+  parameters:
+    Db:
+      name: db
+      in: path
+      required: true
+      description: The database that serves the request.
+      schema:
+        type: string
+        enum: [postgres, mongo, neo4j]
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    MovieId:
+      name: movieId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    ReviewId:
+      name: reviewId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    ActorId:
+      name: actorId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    CreatorId:
+      name: creatorId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    WatchlistId:
+      name: watchlistId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    SubscriptionId:
+      name: subscriptionId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int32
+    SearchQuery:
+      name: q
+      in: query
+      required: false
+      description: Matches title, description, actor, creator and genre names.
+      schema:
+        type: string
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Zero-based page number.
+      schema:
+        type: integer
+        format: int32
+        default: 0
+        minimum: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      description: Page size.
+      schema:
+        type: integer
+        format: int32
+        default: 20
+        minimum: 1
+        maximum: 100
+
   schemas:
-    AddWatchlistMovieRequest:
+    AuthResponse:
       type: object
       properties:
-        movieId:
-          type: integer
-          format: int32
-          minimum: 1
-      required:
-      - movieId
-    WatchlistMovieResponse:
-      type: object
-      properties:
-        watchlistId:
-          type: integer
-          format: int32
-        movieId:
-          type: integer
-          format: int32
-        addedAt:
+        token:
           type: string
-          format: date-time
-    UpdateUserRequest:
+          description: JWT bearer token.
+    RegisterRequest:
       type: object
       properties:
         username:
           type: string
-          maxLength: 100
           minLength: 3
+          maxLength: 100
         password:
           type: string
-          maxLength: 2147483647
           minLength: 8
-      required:
-      - password
-      - username
+      required: [username, password]
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required: [username, password]
+
     UserResponse:
       type: object
       properties:
@@ -890,102 +784,36 @@ components:
         updatedAt:
           type: string
           format: date-time
-    CreateSubscriptionRequest:
+    UpdateUserRequest:
       type: object
+      description: New username and/or password for your own account.
       properties:
-        planId:
-          type: integer
-          format: int32
-        startedAt:
+        username:
           type: string
-          format: date-time
-      required:
-      - planId
-    SubscriptionPlanDto:
+          minLength: 3
+          maxLength: 100
+        password:
+          type: string
+          minLength: 8
+      required: [username, password]
+
+    MovieSummary:
       type: object
-      properties:
-        id:
-          type: integer
-          format: int32
-        name:
-          type: string
-        price:
-          type: number
-        durationDays:
-          type: integer
-          format: int32
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-    UserSubscriptionDto:
-      type: object
+      description: A movie as it appears in lists.
       properties:
         id:
           type: integer
           format: int32
-        userId:
-          type: integer
-          format: int32
-        planId:
-          type: integer
-          format: int32
-        startedAt:
-          type: string
-          format: date-time
-        expiresAt:
-          type: string
-          format: date-time
-        status:
-          type: string
-          enum:
-          - ACTIVE
-          - EXPIRED
-          - CANCELLED
-        createdAt:
-          type: string
-          format: date-time
-        plan:
-          $ref: "#/components/schemas/SubscriptionPlanDto"
-    CreateMovieRequest:
-      type: object
-      properties:
         title:
           type: string
-          maxLength: 255
-          minLength: 0
         releaseYear:
           type: integer
           format: int32
-          minimum: 1888
-        description:
-          type: string
         posterUrl:
-          type: string
-          maxLength: 500
-          minLength: 0
-        trailerUrl:
-          type: string
-          maxLength: 500
-          minLength: 0
-        durationMinutes:
-          type: integer
-          format: int32
-          minimum: 1
-      required:
-      - title
-    Genre:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int32
-        name:
           type: string
     MovieDetails:
       type: object
+      description: A movie with its cast, creators, genres and AI summary.
       properties:
         id:
           type: integer
@@ -1017,31 +845,74 @@ components:
           items:
             $ref: "#/components/schemas/Genre"
         aiSummary:
-          type: string
-    Person:
+          type: ["string", "null"]
+          description: |
+            Short summary generated by the local Ollama model. Produced on the
+            first view of the movie and stored afterwards; null while the
+            model is unavailable.
+    CreateMovieRequest:
       type: object
       properties:
-        id:
+        title:
+          type: string
+          maxLength: 255
+        releaseYear:
           type: integer
           format: int32
-        name:
+          minimum: 1888
+        description:
           type: string
-        imageUrl:
+        posterUrl:
           type: string
-    CreateReviewRequest:
-      type: object
-      properties:
-        rating:
+          maxLength: 500
+        trailerUrl:
+          type: string
+          maxLength: 500
+        durationMinutes:
           type: integer
           format: int32
-          maximum: 10
           minimum: 1
-        text:
+      required: [title]
+    MoviePage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/MovieSummary"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+
+    ImdbRating:
+      type: object
+      description: IMDb rating information looked up through OMDb.
+      properties:
+        source:
           type: string
-      required:
-      - rating
+        imdbId:
+          type: string
+        title:
+          type: string
+        year:
+          type: string
+        rating:
+          type: string
+        votes:
+          type: string
+
     ReviewResponse:
       type: object
+      description: A stored review.
       properties:
         id:
           type: integer
@@ -1063,71 +934,20 @@ components:
         updatedAt:
           type: string
           format: date-time
-    RegisterRequest:
+    CreateReviewRequest:
       type: object
       properties:
-        username:
-          type: string
-          maxLength: 100
-          minLength: 3
-        password:
-          type: string
-          maxLength: 2147483647
-          minLength: 8
-      required:
-      - password
-      - username
-    AuthResponse:
-      type: object
-      properties:
-        token:
-          type: string
-    LoginRequest:
-      type: object
-      properties:
-        username:
-          type: string
-          minLength: 1
-        password:
-          type: string
-          minLength: 1
-      required:
-      - password
-      - username
-    MovieSummary:
-      type: object
-      properties:
-        id:
+        rating:
           type: integer
           format: int32
-        title:
+          minimum: 1
+          maximum: 10
+        text:
           type: string
-        releaseYear:
-          type: integer
-          format: int32
-        posterUrl:
-          type: string
-    PageResponseMovieSummary:
-      type: object
-      properties:
-        content:
-          type: array
-          items:
-            $ref: "#/components/schemas/MovieSummary"
-        page:
-          type: integer
-          format: int32
-        size:
-          type: integer
-          format: int32
-        totalElements:
-          type: integer
-          format: int64
-        totalPages:
-          type: integer
-          format: int32
+      required: [rating]
     MovieReview:
       type: object
+      description: A review as it appears in the movie's review list.
       properties:
         id:
           type: integer
@@ -1148,7 +968,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-    PageResponseMovieReview:
+    ReviewPage:
       type: object
       properties:
         content:
@@ -1167,18 +987,100 @@ components:
         totalPages:
           type: integer
           format: int32
-    ImdbRating:
+
+    Person:
+      type: object
+      description: An actor or a creator.
+      properties:
+        id:
+          type: integer
+          format: int32
+        name:
+          type: string
+        imageUrl:
+          type: string
+    Genre:
       type: object
       properties:
-        source:
+        id:
+          type: integer
+          format: int32
+        name:
           type: string
-        imdbId:
+
+    AddWatchlistMovieRequest:
+      type: object
+      properties:
+        movieId:
+          type: integer
+          format: int32
+          minimum: 1
+      required: [movieId]
+    WatchlistMovieResponse:
+      type: object
+      properties:
+        watchlistId:
+          type: integer
+          format: int32
+        movieId:
+          type: integer
+          format: int32
+        addedAt:
           type: string
-        title:
+          format: date-time
+
+    SubscriptionPlanDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        name:
           type: string
-        year:
+        price:
+          type: number
+        durationDays:
+          type: integer
+          format: int32
+        createdAt:
           type: string
-        rating:
+          format: date-time
+        updatedAt:
           type: string
-        votes:
+          format: date-time
+    CreateSubscriptionRequest:
+      type: object
+      properties:
+        planId:
+          type: integer
+          format: int32
+        startedAt:
           type: string
+          format: date-time
+      required: [planId]
+    UserSubscriptionDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        userId:
+          type: integer
+          format: int32
+        planId:
+          type: integer
+          format: int32
+        startedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [ACTIVE, EXPIRED, CANCELLED]
+        createdAt:
+          type: string
+          format: date-time
+        plan:
+          $ref: "#/components/schemas/SubscriptionPlanDto"
