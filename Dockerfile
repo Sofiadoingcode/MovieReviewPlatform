@@ -11,8 +11,6 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
-# The MongoDB migration reads infra/mongo/*_MongoDBSchema.json relative to the
-# working directory.
 COPY --from=build /build/target/moviereviewplatform-*.jar app.jar
 COPY infra/mongo /app/infra/mongo
 EXPOSE 8080
