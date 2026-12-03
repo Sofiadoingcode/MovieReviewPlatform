@@ -1,0 +1,12 @@
+.git
+.github
+.env*
+.idea
+.claude
+.mvn/wrapper/maven-wrapper.jar
+target
+docs
+dumps
+scripts
+*.pdf
+*.iml

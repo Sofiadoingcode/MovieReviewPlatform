@@ -72,7 +72,7 @@ class MovieAiSummaryControllerTest {
     @Test
     void getGeneratesAndStoresAiSummaryWhenNoneIsStored() throws Exception {
         Movie movie = saveMovie("Heat");
-        when(aiSummaryService.generate(any()))
+        when(aiSummaryService.generate(any(), any(), any()))
                 .thenReturn(Optional.of(new GeneratedSummary(GENERATED, MODEL)));
 
         mockMvc.perform(getMovie(movie.getId(), "alice"))
@@ -97,13 +97,13 @@ class MovieAiSummaryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.aiSummary").value("Stored summary"));
 
-        verify(aiSummaryService, never()).generate(any());
+        verify(aiSummaryService, never()).generate(any(), any(), any());
     }
 
     @Test
     void getStillReturnsMovieWhenTheModelIsUnavailable() throws Exception {
         Movie movie = saveMovie("Heat");
-        when(aiSummaryService.generate(any())).thenReturn(Optional.empty());
+        when(aiSummaryService.generate(any(), any(), any())).thenReturn(Optional.empty());
 
         mockMvc.perform(getMovie(movie.getId(), "alice"))
                 .andExpect(status().isOk())
@@ -118,7 +118,7 @@ class MovieAiSummaryControllerTest {
         saveUser("admin", Role.ADMIN);
         Movie movie = saveMovie("Heat");
         storeSummary(movie, "Old summary");
-        when(aiSummaryService.generate(any()))
+        when(aiSummaryService.generate(any(), any(), any()))
                 .thenReturn(Optional.of(new GeneratedSummary("New summary", MODEL)));
 
         mockMvc.perform(regenerate(movie.getId(), "admin"))
@@ -133,7 +133,7 @@ class MovieAiSummaryControllerTest {
     void regenerateRejectsNonAdmins() throws Exception {
         saveUser("alice", Role.USER);
         Movie movie = saveMovie("Heat");
-        when(aiSummaryService.generate(any()))
+        when(aiSummaryService.generate(any(), any(), any()))
                 .thenReturn(Optional.of(new GeneratedSummary(GENERATED, MODEL)));
 
         mockMvc.perform(regenerate(movie.getId(), "alice"))

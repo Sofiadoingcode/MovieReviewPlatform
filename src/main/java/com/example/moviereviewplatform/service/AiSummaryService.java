@@ -1,8 +1,11 @@
 package com.example.moviereviewplatform.service;
 
+import com.example.moviereviewplatform.database.DataAccess.AverageRating;
 import com.example.moviereviewplatform.database.DataAccess.Genre;
 import com.example.moviereviewplatform.database.DataAccess.MovieDetails;
+import com.example.moviereviewplatform.database.DataAccess.MovieReview;
 import com.example.moviereviewplatform.database.DataAccess.Person;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -40,7 +43,7 @@ public class AiSummaryService {
                 .build();
     }
 
-    public Optional<GeneratedSummary> generate(MovieDetails movie) {
+    public Optional<GeneratedSummary> generate(MovieDetails movie, AverageRating rating, List<MovieReview> reviews) {
         try {
             ChatResponse response = client.post()
                     .uri("/chat/completions")
@@ -51,7 +54,7 @@ public class AiSummaryService {
                             headers.setBearerAuth(apiKey);
                         }
                     })
-                    .body(new ChatRequest(model, List.of(new ChatMessage("user", promptFor(movie))), false))
+                    .body(new ChatRequest(model, List.of(new ChatMessage("user", promptFor(movie, rating, reviews))), false))
                     .retrieve()
                     .body(ChatResponse.class);
             return clean(response == null || response.choices() == null || response.choices().isEmpty()
@@ -64,11 +67,12 @@ public class AiSummaryService {
         }
     }
 
-    private static String promptFor(MovieDetails movie) {
+    private static String promptFor(MovieDetails movie, AverageRating rating, List<MovieReview> reviews) {
         StringBuilder prompt = new StringBuilder("""
                 You write short, spoiler-free summaries for a movie review platform.
                 Summarize the movie below in two or three plain sentences.
                 Use only the details given; do not invent plot points.
+                Where user ratings or reviews are given, reflect how audiences received the movie.
                 Reply with the summary text only, without quotes or preamble.
 
                 """);
@@ -90,6 +94,18 @@ public class AiSummaryService {
                     .append(movie.actors().stream().limit(5).map(Person::name)
                             .collect(Collectors.joining(", ")))
                     .append('\n');
+        }
+        if (rating != null && rating.averageRating() != null) {
+            prompt.append("Average user rating: ")
+                    .append(rating.averageRating().setScale(1, RoundingMode.HALF_UP)).append("/10\n");
+        }
+        if (!reviews.isEmpty()) {
+            prompt.append("User reviews:\n");
+            for (MovieReview review : reviews) {
+                String text = review.text() == null ? "" : review.text();
+                prompt.append("- ").append(review.rating()).append("/10: ")
+                        .append(text.length() > 300 ? text.substring(0, 300) : text).append('\n');
+            }
         }
         return prompt.toString();
     }

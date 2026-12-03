@@ -3,6 +3,7 @@ package com.example.moviereviewplatform.service;
 import com.example.moviereviewplatform.database.DataAccess;
 import com.example.moviereviewplatform.database.DataAccess.AverageRating;
 import com.example.moviereviewplatform.database.DataAccess.MovieDetails;
+import com.example.moviereviewplatform.database.DataAccess.MovieReview;
 import com.example.moviereviewplatform.database.DataAccess.MovieSummary;
 import com.example.moviereviewplatform.database.DataAccess.Person;
 import com.example.moviereviewplatform.database.DatabaseType;
@@ -13,6 +14,7 @@ import com.example.moviereviewplatform.service.AiSummaryService.GeneratedSummary
 import com.example.moviereviewplatform.service.MovieRatingService.ImdbRating;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -47,7 +49,7 @@ public class MovieService {
         if (movie.aiSummary() != null && !movie.aiSummary().isBlank()) {
             return movie;
         }
-        return aiSummaryService.generate(movie)
+        return generateSummary(access, movie)
                 .map(generated -> {
                     access.saveAiSummary(movie.id(), generated.summary(), generated.model());
                     return movie.withAiSummary(generated.summary());
@@ -55,11 +57,17 @@ public class MovieService {
                 .orElse(movie);
     }
 
+    private Optional<GeneratedSummary> generateSummary(DataAccess access, MovieDetails movie) {
+        AverageRating rating = access.findAverageRating(movie.id()).orElse(null);
+        List<MovieReview> reviews = access.findReviews(movie.id(), 0, 5).content();
+        return aiSummaryService.generate(movie, rating, reviews);
+    }
+
     public MovieDetails regenerateAiSummary(DatabaseType db, String username, int movieId) {
         userService.requireAdmin(db, username);
         DataAccess access = databases.get(db);
         MovieDetails movie = access.findMovie(movieId).orElseThrow(() -> new MovieNotFoundException(movieId));
-        GeneratedSummary generated = aiSummaryService.generate(movie)
+        GeneratedSummary generated = generateSummary(access, movie)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         "AI summary generation is unavailable"));
         access.saveAiSummary(movieId, generated.summary(), generated.model());
