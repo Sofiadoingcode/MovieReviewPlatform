@@ -15,12 +15,17 @@ import com.example.moviereviewplatform.service.MovieRatingService.ImdbRating;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class MovieService {
+
+    private static final Logger log = LoggerFactory.getLogger(MovieService.class);
 
     private final Map<DatabaseType, DataAccess> databases;
     private final MovieRatingService ratingService;
@@ -58,8 +63,14 @@ public class MovieService {
     }
 
     private Optional<GeneratedSummary> generateSummary(DataAccess access, MovieDetails movie) {
-        AverageRating rating = access.findAverageRating(movie.id()).orElse(null);
-        List<MovieReview> reviews = access.findReviews(movie.id(), 0, 5).content();
+        AverageRating rating = null;
+        List<MovieReview> reviews = List.of();
+        try {
+            rating = access.findAverageRating(movie.id()).orElse(null);
+            reviews = access.findReviews(movie.id(), 0, 5).content();
+        } catch (DataAccessException e) {
+            log.warn("Could not read ratings for movie {}; generating the summary without them", movie.id());
+        }
         return aiSummaryService.generate(movie, rating, reviews);
     }
 
