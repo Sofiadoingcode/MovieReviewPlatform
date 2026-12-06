@@ -347,5 +347,3 @@ GRANT SELECT ON ALL TABLES IN SCHEMA moviereview TO moviereview_readonly;
 ALTER DEFAULT PRIVILEGES IN SCHEMA moviereview
     GRANT SELECT ON TABLES TO moviereview_readonly;
 
--- Scheduled event: expire ACTIVE subscriptions nightly at 02:00
-CREATE EXTENSION IF NOT EXISTS pg_cron;

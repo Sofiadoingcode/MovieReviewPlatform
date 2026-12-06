@@ -13,10 +13,4 @@ $$;
 
 REVOKE ALL ON PROCEDURE moviereview.expire_subscriptions() FROM PUBLIC;
 
-SELECT cron.schedule(
-    'expire-subscriptions',
-    '0 2 * * *',
-    'CALL moviereview.expire_subscriptions()'
-);
-
 COMMIT;

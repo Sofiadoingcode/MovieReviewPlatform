@@ -23,7 +23,13 @@ export default defineRailway(() => {
     },
   });
 
+  const cron = service("cron", {
+    env: {
+      CRON_DB_PASSWORD: preserve(),
+    },
+  });
+
   return project("MovieReviewPlatform", {
-    resources: [db, app],
+    resources: [db, app, cron],
   });
 });
