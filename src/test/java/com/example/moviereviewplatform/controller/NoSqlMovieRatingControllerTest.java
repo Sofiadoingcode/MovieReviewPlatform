@@ -1,5 +1,6 @@
 package com.example.moviereviewplatform.controller;
 
+import com.example.moviereviewplatform.support.DatabaseIntegrationTest;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
 import java.util.List;
@@ -8,7 +9,6 @@ import java.util.UUID;
 import org.bson.Document;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.neo4j.driver.Driver;
@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.nullValue;
@@ -29,16 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@EnabledIfEnvironmentVariable(named = "STATISTICS_TEST_MONGO_URI", matches = ".+")
-@EnabledIfEnvironmentVariable(named = "STATISTICS_TEST_NEO4J_URI", matches = ".+")
-@TestPropertySource(properties = {
-        "spring.mongodb.uri=${STATISTICS_TEST_MONGO_URI}",
-        "spring.mongodb.database=statistics_test",
-        "spring.neo4j.uri=${STATISTICS_TEST_NEO4J_URI}",
-        "spring.neo4j.authentication.username=neo4j",
-        "spring.neo4j.authentication.password=${STATISTICS_TEST_NEO4J_PASSWORD}"
-})
-class NoSqlMovieRatingControllerTest {
+class NoSqlMovieRatingControllerTest extends DatabaseIntegrationTest {
 
     private static final int RATED = 2000000001;
     private static final int UNRATED = 2000000002;

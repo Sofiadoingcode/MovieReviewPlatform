@@ -1,5 +1,6 @@
 package com.example.moviereviewplatform.controller;
 
+import com.example.moviereviewplatform.support.DatabaseIntegrationTest;
 import com.example.moviereviewplatform.entity.Movie;
 import com.example.moviereviewplatform.entity.Review;
 import com.example.moviereviewplatform.entity.User;
@@ -33,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class ReviewControllerTest {
+class ReviewControllerTest extends DatabaseIntegrationTest {
 
     private static final int UNKNOWN_MOVIE_ID = 999999;
 

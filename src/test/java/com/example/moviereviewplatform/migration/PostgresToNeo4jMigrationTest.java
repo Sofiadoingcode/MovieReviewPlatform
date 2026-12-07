@@ -1,22 +1,18 @@
 package com.example.moviereviewplatform.migration;
 
+import com.example.moviereviewplatform.support.PostgresIntegrationTest;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.Statement;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@EnabledIfEnvironmentVariable(named = "NEO4J_MIGRATION_TEST_DB_URL", matches = ".+")
 class PostgresToNeo4jMigrationTest {
 
     @Test
     void acceptsAuditTableWhetherEmptyOrPopulatedButRejectsUnexpectedTables() throws Exception {
-        try (Connection source = DriverManager.getConnection(System.getenv("NEO4J_MIGRATION_TEST_DB_URL"),
-                System.getenv("NEO4J_MIGRATION_TEST_DB_USER"),
-                System.getenv("NEO4J_MIGRATION_TEST_DB_PASSWORD"))) {
+        try (Connection source = PostgresIntegrationTest.superuserConnection()) {
             source.setAutoCommit(false);
             try (Statement sql = source.createStatement()) {
                 sql.execute("DELETE FROM moviereview.audit_log");

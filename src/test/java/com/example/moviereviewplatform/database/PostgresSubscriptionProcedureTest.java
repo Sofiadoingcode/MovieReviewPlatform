@@ -1,17 +1,15 @@
 package com.example.moviereviewplatform.database;
 
+import com.example.moviereviewplatform.support.PostgresIntegrationTest;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@EnabledIfEnvironmentVariable(named = "PROCEDURE_TEST_DB_URL", matches = ".+")
 class PostgresSubscriptionProcedureTest {
 
     @Test
@@ -58,18 +56,9 @@ class PostgresSubscriptionProcedureTest {
     }
 
     @Test
-    void scheduledJobCallsProcedureAndReadonlyRoleCannotExecuteIt() throws Exception {
+    void readonlyRoleCannotExecuteExpireProcedure() throws Exception {
+        // The nightly schedule lives in infra/cron/, not in this database
         try (Connection connection = connect(); Statement sql = connection.createStatement()) {
-            try (ResultSet job = sql.executeQuery("""
-                    SELECT schedule, command, active FROM cron.job
-                    WHERE jobname = 'expire-subscriptions'
-                    """)) {
-                assertThat(job.next()).isTrue();
-                assertThat(job.getString("schedule")).isEqualTo("0 2 * * *");
-                assertThat(job.getString("command")).isEqualTo("CALL moviereview.expire_subscriptions()");
-                assertThat(job.getBoolean("active")).isTrue();
-                assertThat(job.next()).isFalse();
-            }
             try (ResultSet privileges = sql.executeQuery("""
                     SELECT has_function_privilege('moviereview_readonly',
                         'moviereview.expire_subscriptions()', 'EXECUTE')
@@ -81,8 +70,7 @@ class PostgresSubscriptionProcedureTest {
     }
 
     private Connection connect() throws Exception {
-        return DriverManager.getConnection(System.getenv("PROCEDURE_TEST_DB_URL"),
-                System.getenv("PROCEDURE_TEST_DB_USER"), System.getenv("PROCEDURE_TEST_DB_PASSWORD"));
+        return PostgresIntegrationTest.superuserConnection();
     }
 
     private int insertId(Connection connection, String query) throws Exception {

@@ -1,12 +1,12 @@
 package com.example.moviereviewplatform.controller;
 
+import com.example.moviereviewplatform.support.DatabaseIntegrationTest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,20 +19,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-@EnabledIfEnvironmentVariable(named = "STATISTICS_TEST_DB_URL", matches = ".+")
-@TestPropertySource(properties = {
-        "spring.datasource.url=${STATISTICS_TEST_DB_URL}",
-        "spring.datasource.username=${STATISTICS_TEST_DB_USER}",
-        "spring.datasource.password=${STATISTICS_TEST_DB_PASSWORD}",
-        "spring.jpa.hibernate.ddl-auto=none"
-})
-class PostgresMovieStatisticsControllerTest {
+class PostgresMovieStatisticsControllerTest extends DatabaseIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    // Other test classes share this database; rolled back with the test (@Transactional)
+    @BeforeEach
+    void startFromEmptyTables() {
+        jdbc.update("DELETE FROM moviereview.movies");
+        jdbc.update("DELETE FROM moviereview.users");
+    }
 
     @Test
     void averageRatingUsesReviewsAndHandlesMissingData() throws Exception {

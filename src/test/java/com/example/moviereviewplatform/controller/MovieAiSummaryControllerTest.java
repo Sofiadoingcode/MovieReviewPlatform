@@ -1,5 +1,6 @@
 package com.example.moviereviewplatform.controller;
 
+import com.example.moviereviewplatform.support.DatabaseIntegrationTest;
 import com.example.moviereviewplatform.entity.Movie;
 import com.example.moviereviewplatform.entity.MovieAiSummary;
 import com.example.moviereviewplatform.entity.Role;
@@ -39,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class MovieAiSummaryControllerTest {
+class MovieAiSummaryControllerTest extends DatabaseIntegrationTest {
 
     private static final String GENERATED = "An AI-generated summary of the movie.";
     private static final String MODEL = "test-model";

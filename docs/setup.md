@@ -37,6 +37,8 @@ Atlas must allow `0.0.0.0/0`. The Azure PostgreSQL server needs `pg_cron` enable
 
 ## 5. Tests
 
+Docker must be running. The tests start their own throwaway PostgreSQL 18, MongoDB 8 and Neo4j 5 containers (Testcontainers), built from the scripts in `infra/db/init/` without the seed data, so the local databases are not touched.
+
 ```bash
 ./mvnw verify
 ```

@@ -1,5 +1,6 @@
 package com.example.moviereviewplatform.controller;
 
+import com.example.moviereviewplatform.support.PostgresIntegrationTest;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -30,9 +31,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @TestPropertySource(properties = {
         "spring.mongodb.uri=mongodb://localhost:1/moviereview?connectTimeoutMS=100&serverSelectionTimeoutMS=100",
-        "spring.neo4j.uri=bolt://localhost:1"
+        "spring.neo4j.uri=bolt://localhost:1",
+        "spring.neo4j.max-transaction-retry-time=0s",
+        "app.nosql.init-schema=false"
 })
-class UnavailableDatabaseControllerTest {
+class UnavailableDatabaseControllerTest extends PostgresIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;

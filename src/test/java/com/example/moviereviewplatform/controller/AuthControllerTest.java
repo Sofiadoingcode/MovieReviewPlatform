@@ -1,5 +1,6 @@
 package com.example.moviereviewplatform.controller;
 
+import com.example.moviereviewplatform.support.DatabaseIntegrationTest;
 import com.example.moviereviewplatform.entity.User;
 import com.example.moviereviewplatform.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -32,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class AuthControllerTest {
+class AuthControllerTest extends DatabaseIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
